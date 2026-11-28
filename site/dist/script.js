@@ -351,6 +351,39 @@ function fitCanvasText(ctx, text, x, y, maxWidth, startSize, family, weight = '4
   ctx.fillText(text, x, y);
 }
 
+// Small deterministic noise so the paper looks printed rather than flat.
+function seededRandom(seed) {
+  let value = seed;
+  return () => {
+    value |= 0;
+    value = (value + 0x6d2b79f5) | 0;
+    let t = Math.imul(value ^ (value >>> 15), 1 | value);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Letter-spaced text. Only for Cyrillic/Latin: drawing Arabic letter by letter
+// would break the joins.
+function drawTracked(ctx, text, x, y, spacing, align = 'left') {
+  const chars = [...text];
+  const widths = chars.map((char) => ctx.measureText(char).width);
+  const total = widths.reduce((sum, width) => sum + width, 0) + spacing * (chars.length - 1);
+  let cursor = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x;
+  chars.forEach((char, index) => {
+    ctx.fillText(char, cursor, y);
+    cursor += widths[index] + spacing;
+  });
+}
+
+// The illustration that doubles as logo and watermark.
+const giftLogo = new Image();
+let giftLogoReady = false;
+giftLogo.decoding = 'async';
+giftLogo.addEventListener('load', () => { giftLogoReady = true; });
+giftLogo.addEventListener('error', () => { giftLogoReady = false; });
+giftLogo.src = 'assets/certificate-logo.png';
+
 function drawGiftCertificate({ to, from }) {
   const rtl = document.documentElement.dir === 'rtl';
   const canvas = document.createElement('canvas');
@@ -358,93 +391,224 @@ function drawGiftCertificate({ to, from }) {
   canvas.height = 1000;
   const ctx = canvas.getContext('2d');
   const W = canvas.width;
+  const H = canvas.height;
   const forest = '#123d2d';
   const cream = '#f7f5ec';
-  const lime = '#d8e6a4';
+  const moss = '#6d9145';
   const muted = '#5f6d60';
   const sans = '"Manrope", Arial, sans-serif';
   const serif = rtl ? sans : '"Prata", Georgia, serif';
+  const tracking = (text) => (rtl ? text : text.toUpperCase());
   // Arabic reads right to left, so brand, footer and seal mirror to the right.
   const mirror = (x) => (rtl ? W - x : x);
   const side = rtl ? 'right' : 'left';
 
   ctx.fillStyle = cream;
-  ctx.fillRect(0, 0, W, 1000);
-  ctx.strokeStyle = forest;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(36, 36, W - 72, 928);
-  ctx.strokeStyle = 'rgba(18, 61, 45, .22)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(54, 54, W - 108, 892);
+  ctx.fillRect(0, 0, W, H);
 
-  // Brand mark
-  ctx.fillStyle = forest;
-  ctx.beginPath();
-  ctx.arc(mirror(126), 126, 42, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = cream;
-  ctx.direction = 'ltr';
-  ctx.font = '700 46px "Prata", Georgia, serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(rtl ? 'ت' : 'Т', mirror(126), 130);
+  // Paper grain.
+  const random = seededRandom(20261207);
+  ctx.fillStyle = 'rgba(18, 61, 45, .05)';
+  for (let i = 0; i < 1500; i += 1) {
+    ctx.beginPath();
+    ctx.arc(random() * W, random() * H, 0.5 + random() * 1.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Frame: heavy outer rule, hairline inside.
+  ctx.strokeStyle = forest;
+  ctx.lineWidth = 9;
+  ctx.strokeRect(28, 28, W - 56, H - 56);
+  ctx.strokeStyle = 'rgba(18, 61, 45, .22)';
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(56, 56, W - 112, H - 112);
+
+  // Corner brackets.
+  ctx.strokeStyle = '#b7cf7a';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  const bracket = (x, y, dx, dy) => {
+    ctx.beginPath();
+    ctx.moveTo(x, y + dy * 46);
+    ctx.lineTo(x, y);
+    ctx.lineTo(x + dx * 46, y);
+    ctx.stroke();
+  };
+  bracket(80, 80, 1, 1);
+  bracket(W - 80, 80, -1, 1);
+  bracket(80, H - 80, 1, -1);
+  bracket(W - 80, H - 80, -1, -1);
+
+  // Watermark: the same illustration, very faint, behind the text.
+  if (giftLogoReady) {
+    const ratio = Math.min(820 / giftLogo.naturalWidth, 560 / giftLogo.naturalHeight);
+    const width = giftLogo.naturalWidth * ratio;
+    const height = giftLogo.naturalHeight * ratio;
+    ctx.save();
+    ctx.globalAlpha = 0.05;
+    ctx.drawImage(giftLogo, W / 2 - width / 2, 500 - height / 2, width, height);
+    ctx.restore();
+
+    // Lift the type off the watermark with a soft paper glow.
+    const glow = ctx.createRadialGradient(W / 2, 520, 60, W / 2, 520, 470);
+    glow.addColorStop(0, 'rgba(247, 245, 236, .95)');
+    glow.addColorStop(0.62, 'rgba(247, 245, 236, .78)');
+    glow.addColorStop(1, 'rgba(247, 245, 236, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(120, 250, W - 240, 540);
+  }
+
+  // Brand: illustration (or monogram fallback) plus wordmark.
+  let brandTextX = mirror(190);
+  if (giftLogoReady) {
+    const boxW = 172;
+    const boxH = 148;
+    const ratio = Math.min(boxW / giftLogo.naturalWidth, boxH / giftLogo.naturalHeight);
+    const width = giftLogo.naturalWidth * ratio;
+    const height = giftLogo.naturalHeight * ratio;
+    const boxX = rtl ? W - 104 - boxW : 104;
+    ctx.drawImage(giftLogo, boxX + (boxW - width) / 2, 96 + (boxH - height) / 2, width, height);
+    brandTextX = mirror(104 + boxW + 26);
+  } else {
+    ctx.fillStyle = forest;
+    ctx.beginPath();
+    ctx.arc(mirror(150), 152, 42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = cream;
+    ctx.direction = 'ltr';
+    ctx.font = '700 46px "Prata", Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(rtl ? 'ت' : 'Т', mirror(150), 156);
+    brandTextX = mirror(214);
+  }
 
   ctx.direction = rtl ? 'rtl' : 'ltr';
   ctx.textAlign = side;
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = forest;
-  ctx.font = `700 34px ${serif}`;
-  ctx.fillText(translate('Тамер'), mirror(190), 120);
+  ctx.font = `700 36px ${serif}`;
+  ctx.fillText(translate('Тамер'), brandTextX, 152);
   ctx.fillStyle = muted;
-  ctx.font = `600 17px ${sans}`;
-  ctx.fillText(translate('массаж & восстановление'), mirror(190), 148);
+  ctx.font = `600 16px ${sans}`;
+  ctx.fillText(translate('массаж & восстановление'), brandTextX, 184);
 
-  // Title
+  // Place, top right.
+  ctx.fillStyle = muted;
+  ctx.font = `600 15px ${sans}`;
+  if (rtl) {
+    ctx.textAlign = 'left';
+    ctx.fillText(translate('Санкт-Петербург'), 112, 152);
+  } else {
+    ctx.textAlign = 'right';
+    drawTracked(ctx, translate('Санкт-Петербург').toUpperCase(), W - 112, 152, 2.6, 'right');
+  }
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#557536';
-  ctx.font = `700 26px ${sans}`;
+
+  // Title.
+  ctx.fillStyle = moss;
+  ctx.font = `700 21px ${sans}`;
   const kicker = translate('Подарочный сертификат');
-  ctx.fillText(rtl ? kicker : kicker.toUpperCase(), W / 2, 300);
+  if (rtl) ctx.fillText(kicker, W / 2, 296);
+  else drawTracked(ctx, kicker.toUpperCase(), W / 2, 296, 7, 'center');
 
   ctx.fillStyle = forest;
-  fitCanvasText(ctx, translate('На сеанс массажа'), W / 2, 400, 1100, 74, serif);
+  fitCanvasText(ctx, translate('На сеанс массажа'), W / 2, 396, 1180, 82, serif);
 
-  ctx.fillStyle = lime;
-  ctx.fillRect(W / 2 - 100, 442, 200, 4);
-
-  // Names
-  ctx.fillStyle = forest;
-  if (to) fitCanvasText(ctx, `${translate('Кому')}: ${to}`, W / 2, 545, 1100, 34, sans);
-  if (from) fitCanvasText(ctx, `${translate('От кого')}: ${from}`, W / 2, 600, 1100, 34, sans);
-
-  // Footer
-  ctx.textAlign = side;
-  ctx.fillStyle = muted;
-  ctx.font = `400 22px ${sans}`;
-  ctx.fillText(translate('Действует 6 месяцев'), mirror(120), 840);
-  ctx.direction = 'ltr';
-  ctx.fillStyle = forest;
-  ctx.font = `700 30px ${sans}`;
-  ctx.fillText('+7 981 855-40-31', mirror(120), 886);
-  ctx.direction = rtl ? 'rtl' : 'ltr';
-  ctx.fillStyle = muted;
-  ctx.font = `400 20px ${sans}`;
-  ctx.fillText(translate('Санкт-Петербург'), mirror(120), 922);
-
-  // Seal
+  // Ornament rule: line, diamond, line.
   ctx.strokeStyle = '#b7cf7a';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(mirror(1400), 840, 96, 0, Math.PI * 2);
+  ctx.moveTo(W / 2 - 250, 440);
+  ctx.lineTo(W / 2 - 46, 440);
+  ctx.moveTo(W / 2 + 46, 440);
+  ctx.lineTo(W / 2 + 250, 440);
+  ctx.stroke();
+  ctx.fillStyle = '#8fb45f';
+  ctx.beginPath();
+  ctx.moveTo(W / 2, 430);
+  ctx.lineTo(W / 2 + 11, 440);
+  ctx.lineTo(W / 2, 450);
+  ctx.lineTo(W / 2 - 11, 440);
+  ctx.closePath();
+  ctx.fill();
+
+  // Names.
+  const hasBoth = Boolean(to && from);
+  const label = (text, y) => {
+    ctx.fillStyle = moss;
+    ctx.font = `700 14px ${sans}`;
+    if (rtl) ctx.fillText(text, W / 2, y);
+    else drawTracked(ctx, text.toUpperCase(), W / 2, y, 4.5, 'center');
+  };
+  const value = (text, y) => {
+    ctx.fillStyle = forest;
+    fitCanvasText(ctx, text, W / 2, y, 1080, 46, serif);
+  };
+  if (hasBoth) {
+    label(translate('Кому'), 528);
+    value(to, 578);
+    label(translate('От кого'), 648);
+    value(from, 698);
+  } else if (to || from) {
+    label(translate(to ? 'Кому' : 'От кого'), 556);
+    value(to || from, 610);
+  }
+
+  // Footer rule.
+  ctx.strokeStyle = 'rgba(18, 61, 45, .18)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(112, 786);
+  ctx.lineTo(W - 112, 786);
+  ctx.stroke();
+
+  ctx.textAlign = side;
+  ctx.fillStyle = muted;
+  ctx.font = `400 20px ${sans}`;
+  ctx.fillText(translate('Действует 6 месяцев'), mirror(112), 826);
+  ctx.direction = 'ltr';
+  ctx.fillStyle = forest;
+  ctx.font = `700 32px ${sans}`;
+  ctx.fillText('+7 981 855-40-31', mirror(112), 872);
+  ctx.direction = rtl ? 'rtl' : 'ltr';
+  ctx.fillStyle = muted;
+  ctx.font = `400 19px ${sans}`;
+  ctx.fillText(translate('Санкт-Петербург'), mirror(112), 906);
+
+  // Small address line so the gift can be traced back to the site.
+  ctx.textAlign = 'center';
+  ctx.direction = 'ltr';
+  ctx.fillStyle = 'rgba(95, 109, 96, .7)';
+  ctx.font = `500 13px ${sans}`;
+  ctx.fillText('tamelmawardy.github.io/TamerMassage', W / 2, 930);
+
+  // Wax-style seal, stamped over the rule.
+  const sealX = mirror(W - 236);
+  const sealY = 844;
+  ctx.fillStyle = cream;
+  ctx.beginPath();
+  ctx.arc(sealX, sealY, 92, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#a9c46f';
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash([3, 6]);
+  ctx.beginPath();
+  ctx.arc(sealX, sealY, 80, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(sealX, sealY, 64, 0, Math.PI * 2);
   ctx.stroke();
   ctx.direction = 'ltr';
   ctx.textAlign = 'center';
   ctx.fillStyle = forest;
-  ctx.font = '400 56px "Prata", Georgia, serif';
-  ctx.fillText('12+', mirror(1400), 832);
+  ctx.font = '400 50px "Prata", Georgia, serif';
+  ctx.fillText('12+', sealX, sealY + 4);
   ctx.fillStyle = muted;
-  ctx.font = `600 16px ${sans}`;
-  ctx.fillText(translate('лет заботы'), mirror(1400), 872);
+  ctx.font = `600 14px ${sans}`;
+  ctx.fillText(translate('лет заботы'), sealX, sealY + 34);
 
   return canvas;
 }
