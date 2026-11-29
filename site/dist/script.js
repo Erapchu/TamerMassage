@@ -340,6 +340,106 @@ updateServiceLinks();
 // Gift certificate: draw a 1600x1000 PNG in the current language so the buyer
 // can download it and send it to the person they are treating.
 const giftCertificateForm = document.querySelector('[data-gift-certificate]');
+const giftServiceSelect = document.querySelector('[data-gift-service]');
+const giftSessionsInput = giftCertificateForm?.querySelector('[name="sessions"]');
+const giftTotalOutput = document.querySelector('[data-gift-total]');
+
+// Read "3 500 ₽" back into a number so the total can be calculated.
+function parsePrice(text) {
+  const digits = String(text).replace(/[^\d]/g, '');
+  return digits ? Number(digits) : 0;
+}
+
+// "3500" -> "3 500 ₽", with a no-break space so the amount never wraps.
+function formatPrice(value) {
+  return `${Math.round(value).toLocaleString('ru-RU')} ₽`;
+}
+
+// Certificates use a plain, unambiguous DD.MM.YYYY date in every language.
+function formatCertificateDate(date) {
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${day}.${month}.${date.getFullYear()}`;
+}
+
+function giftServices() {
+  return [...document.querySelectorAll('.service-card')].map((card) => {
+    const name = card.querySelector('h3')?.textContent.trim() || '';
+    const priceText = (card.querySelector('.service-price strong')?.textContent.trim() || '')
+      .replace(/(\d)[ \u00A0\u202F](?=\d)/g, '$1\u00A0');
+    const duration = card.querySelector('.service-price span')?.textContent.trim() || '';
+    return {
+      name,
+      duration,
+      priceText,
+      price: parsePrice(priceText),
+      // "from 3 500 ₽" carries words around the number; a fixed price does not.
+      from: !/^[\d\s\u00A0\u202F₽]+$/.test(priceText)
+    };
+  }).filter((service) => service.name);
+}
+
+function clampSessions(value) {
+  return Math.max(1, Math.min(10, Math.round(Number(value) || 1)));
+}
+
+function currentGiftService() {
+  const services = giftServices();
+  const index = Number(giftServiceSelect?.value || 0);
+  return services[index] || services[0] || { name: '', duration: '', priceText: '', price: 0, from: false };
+}
+
+function priceTextFor(value, from) {
+  const formatted = formatPrice(value);
+  return from ? `${translate('от')} ${formatted}` : formatted;
+}
+
+function updateGiftTotal() {
+  if (!giftTotalOutput) return;
+  const service = currentGiftService();
+  const sessions = clampSessions(giftSessionsInput?.value);
+  giftTotalOutput.textContent = priceTextFor(service.price * sessions, service.from);
+}
+
+function buildGiftServices() {
+  if (!giftServiceSelect) return;
+  const previous = giftServiceSelect.selectedIndex;
+  const services = giftServices();
+  giftServiceSelect.replaceChildren(...services.map((service, index) => {
+    const option = document.createElement('option');
+    option.value = String(index);
+    option.textContent = service.priceText ? `${service.name} — ${service.priceText}` : service.name;
+    return option;
+  }));
+  giftServiceSelect.selectedIndex = Math.max(0, Math.min(previous, services.length - 1));
+  updateGiftTotal();
+}
+
+// Russian, English and Arabic all count sessions differently.
+function sessionWord(count, lang) {
+  if (lang === 'en') return count === 1 ? 'session' : 'sessions';
+  if (lang === 'ar') {
+    if (count === 1) return 'جلسة';
+    if (count === 2) return 'جلستان';
+    if (count >= 3 && count <= 10) return 'جلسات';
+    return 'جلسة';
+  }
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return 'сеанс';
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'сеанса';
+  return 'сеансов';
+}
+
+function roundedRect(ctx, x, y, width, height, radius) {
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + width, y, x + width, y + height, radius);
+  ctx.arcTo(x + width, y + height, x, y + height, radius);
+  ctx.arcTo(x, y + height, x, y, radius);
+  ctx.arcTo(x, y, x + width, y, radius);
+  ctx.closePath();
+}
 
 function fitCanvasText(ctx, text, x, y, maxWidth, startSize, family, weight = '400') {
   let size = startSize;
@@ -384,7 +484,7 @@ giftLogo.addEventListener('load', () => { giftLogoReady = true; });
 giftLogo.addEventListener('error', () => { giftLogoReady = false; });
 giftLogo.src = 'assets/certificate-logo.png';
 
-function drawGiftCertificate({ to, from }) {
+function drawGiftCertificate({ to, from, service, duration, sessions, total, priceFrom, date }) {
   const rtl = document.documentElement.dir === 'rtl';
   const canvas = document.createElement('canvas');
   canvas.width = 1600;
@@ -402,6 +502,8 @@ function drawGiftCertificate({ to, from }) {
   // Arabic reads right to left, so brand, footer and seal mirror to the right.
   const mirror = (x) => (rtl ? W - x : x);
   const side = rtl ? 'right' : 'left';
+  const issued = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+  const dateText = formatCertificateDate(issued);
 
   ctx.fillStyle = cream;
   ctx.fillRect(0, 0, W, H);
@@ -493,7 +595,7 @@ function drawGiftCertificate({ to, from }) {
   ctx.font = `600 16px ${sans}`;
   ctx.fillText(translate('массаж & восстановление'), brandTextX, 184);
 
-  // Place, top right.
+  // Place and issue date, top right.
   ctx.fillStyle = muted;
   ctx.font = `600 15px ${sans}`;
   if (rtl) {
@@ -503,112 +605,176 @@ function drawGiftCertificate({ to, from }) {
     ctx.textAlign = 'right';
     drawTracked(ctx, translate('Санкт-Петербург').toUpperCase(), W - 112, 152, 2.6, 'right');
   }
+  ctx.fillStyle = 'rgba(95, 109, 96, .82)';
+  ctx.font = `600 14px ${sans}`;
+  ctx.direction = rtl ? 'rtl' : 'ltr';
+  if (rtl) {
+    ctx.textAlign = 'left';
+    ctx.fillText(`${translate('Дата')}: ${dateText}`, 112, 182);
+  } else {
+    ctx.textAlign = 'right';
+    ctx.fillText(`${translate('Дата').toUpperCase()} · ${dateText}`, W - 112, 182);
+  }
   ctx.textAlign = 'center';
 
   // Title.
   ctx.fillStyle = moss;
   ctx.font = `700 21px ${sans}`;
   const kicker = translate('Подарочный сертификат');
-  if (rtl) ctx.fillText(kicker, W / 2, 296);
-  else drawTracked(ctx, kicker.toUpperCase(), W / 2, 296, 7, 'center');
+  if (rtl) ctx.fillText(kicker, W / 2, 292);
+  else drawTracked(ctx, kicker.toUpperCase(), W / 2, 292, 7, 'center');
 
   ctx.fillStyle = forest;
-  fitCanvasText(ctx, translate('На сеанс массажа'), W / 2, 396, 1180, 82, serif);
+  ctx.direction = rtl ? 'rtl' : 'ltr';
+  ctx.textAlign = 'center';
+  fitCanvasText(ctx, service || translate('На сеанс массажа'), W / 2, 384, 1180, 78, serif);
+
+  // Which session and how many, right under the title.
+  const lang = document.documentElement.lang || 'ru';
+  const count = clampSessions(sessions);
+  const subtitle = [duration, `${count} ${sessionWord(count, lang)}`].filter(Boolean).join(' · ');
+  ctx.fillStyle = muted;
+  ctx.font = `600 22px ${sans}`;
+  ctx.fillText(subtitle, W / 2, 426);
 
   // Ornament rule: line, diamond, line.
   ctx.strokeStyle = '#b7cf7a';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(W / 2 - 250, 440);
-  ctx.lineTo(W / 2 - 46, 440);
-  ctx.moveTo(W / 2 + 46, 440);
-  ctx.lineTo(W / 2 + 250, 440);
+  ctx.moveTo(W / 2 - 250, 466);
+  ctx.lineTo(W / 2 - 46, 466);
+  ctx.moveTo(W / 2 + 46, 466);
+  ctx.lineTo(W / 2 + 250, 466);
   ctx.stroke();
   ctx.fillStyle = '#8fb45f';
   ctx.beginPath();
-  ctx.moveTo(W / 2, 430);
-  ctx.lineTo(W / 2 + 11, 440);
-  ctx.lineTo(W / 2, 450);
-  ctx.lineTo(W / 2 - 11, 440);
+  ctx.moveTo(W / 2, 456);
+  ctx.lineTo(W / 2 + 11, 466);
+  ctx.lineTo(W / 2, 476);
+  ctx.lineTo(W / 2 - 11, 466);
   ctx.closePath();
   ctx.fill();
 
-  // Names.
+  // Names, side by side when both are given.
   const hasBoth = Boolean(to && from);
-  const label = (text, y) => {
+  const label = (text, x, y) => {
     ctx.fillStyle = moss;
     ctx.font = `700 14px ${sans}`;
-    if (rtl) ctx.fillText(text, W / 2, y);
-    else drawTracked(ctx, text.toUpperCase(), W / 2, y, 4.5, 'center');
+    ctx.direction = rtl ? 'rtl' : 'ltr';
+    ctx.textAlign = 'center';
+    if (rtl) ctx.fillText(text, x, y);
+    else drawTracked(ctx, text.toUpperCase(), x, y, 4.5, 'center');
   };
-  const value = (text, y) => {
+  const value = (text, x, y, maxWidth) => {
     ctx.fillStyle = forest;
-    fitCanvasText(ctx, text, W / 2, y, 1080, 46, serif);
+    ctx.direction = rtl ? 'rtl' : 'ltr';
+    ctx.textAlign = 'center';
+    fitCanvasText(ctx, text, x, y, maxWidth, 44, serif);
   };
   if (hasBoth) {
-    label(translate('Кому'), 528);
-    value(to, 578);
-    label(translate('От кого'), 648);
-    value(from, 698);
+    const offset = 300;
+    const firstX = rtl ? W / 2 + offset : W / 2 - offset;
+    const secondX = rtl ? W / 2 - offset : W / 2 + offset;
+    ctx.strokeStyle = 'rgba(18, 61, 45, .14)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(W / 2, 520);
+    ctx.lineTo(W / 2, 604);
+    ctx.stroke();
+    label(translate('Кому'), firstX, 542);
+    value(to, firstX, 594, 470);
+    label(translate('От кого'), secondX, 542);
+    value(from, secondX, 594, 470);
   } else if (to || from) {
-    label(translate(to ? 'Кому' : 'От кого'), 556);
-    value(to || from, 610);
+    label(translate(to ? 'Кому' : 'От кого'), W / 2, 558);
+    value(to || from, W / 2, 612, 900);
+  }
+
+  // Price: what the certificate is worth.
+  if (total) {
+    ctx.fillStyle = moss;
+    ctx.font = `700 14px ${sans}`;
+    ctx.textAlign = 'center';
+    if (rtl) {
+      ctx.direction = 'rtl';
+      ctx.fillText(translate('Стоимость'), W / 2, 674);
+    } else {
+      ctx.direction = 'ltr';
+      drawTracked(ctx, translate('Стоимость').toUpperCase(), W / 2, 674, 4.5, 'center');
+    }
+
+    const amount = priceTextFor(total, priceFrom);
+    ctx.font = `700 30px ${sans}`;
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const pillWidth = Math.max(240, ctx.measureText(amount).width + 84);
+    const pillHeight = 54;
+    const pillY = 694;
+    roundedRect(ctx, W / 2 - pillWidth / 2, pillY, pillWidth, pillHeight, pillHeight / 2);
+    ctx.fillStyle = forest;
+    ctx.fill();
+    ctx.fillStyle = cream;
+    ctx.fillText(amount, W / 2, pillY + pillHeight / 2 + 1);
+    ctx.textBaseline = 'alphabetic';
   }
 
   // Footer rule.
   ctx.strokeStyle = 'rgba(18, 61, 45, .18)';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.moveTo(112, 786);
-  ctx.lineTo(W - 112, 786);
+  ctx.moveTo(112, 800);
+  ctx.lineTo(W - 112, 800);
   ctx.stroke();
 
   ctx.textAlign = side;
+  ctx.direction = rtl ? 'rtl' : 'ltr';
   ctx.fillStyle = muted;
   ctx.font = `400 20px ${sans}`;
-  ctx.fillText(translate('Действует 6 месяцев'), mirror(112), 826);
+  ctx.fillText(translate('Действует 6 месяцев'), mirror(112), 836);
   ctx.direction = 'ltr';
   ctx.fillStyle = forest;
   ctx.font = `700 32px ${sans}`;
-  ctx.fillText('+7 981 855-40-31', mirror(112), 872);
+  ctx.fillText('+7 981 855-40-31', mirror(112), 878);
   ctx.direction = rtl ? 'rtl' : 'ltr';
   ctx.fillStyle = muted;
   ctx.font = `400 19px ${sans}`;
-  ctx.fillText(translate('Санкт-Петербург'), mirror(112), 906);
+  ctx.fillText(translate('Санкт-Петербург'), mirror(112), 910);
 
   // Small address line so the gift can be traced back to the site.
   ctx.textAlign = 'center';
   ctx.direction = 'ltr';
   ctx.fillStyle = 'rgba(95, 109, 96, .7)';
   ctx.font = `500 13px ${sans}`;
-  ctx.fillText('tamelmawardy.github.io/TamerMassage', W / 2, 930);
+  ctx.fillText('tamelmawardy.github.io/TamerMassage', W / 2, 936);
 
   // Wax-style seal, stamped over the rule.
   const sealX = mirror(W - 236);
-  const sealY = 844;
+  const sealY = 860;
   ctx.fillStyle = cream;
   ctx.beginPath();
-  ctx.arc(sealX, sealY, 92, 0, Math.PI * 2);
+  ctx.arc(sealX, sealY, 80, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#a9c46f';
   ctx.lineWidth = 2.4;
   ctx.setLineDash([3, 6]);
   ctx.beginPath();
-  ctx.arc(sealX, sealY, 80, 0, Math.PI * 2);
+  ctx.arc(sealX, sealY, 70, 0, Math.PI * 2);
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.arc(sealX, sealY, 64, 0, Math.PI * 2);
+  ctx.arc(sealX, sealY, 56, 0, Math.PI * 2);
   ctx.stroke();
   ctx.direction = 'ltr';
   ctx.textAlign = 'center';
   ctx.fillStyle = forest;
-  ctx.font = '400 50px "Prata", Georgia, serif';
-  ctx.fillText('12+', sealX, sealY + 4);
+  ctx.font = '400 44px "Prata", Georgia, serif';
+  ctx.fillText('12+', sealX, sealY + 3);
   ctx.fillStyle = muted;
-  ctx.font = `600 14px ${sans}`;
-  ctx.fillText(translate('лет заботы'), sealX, sealY + 34);
+  ctx.font = `600 13px ${sans}`;
+  ctx.direction = rtl ? 'rtl' : 'ltr';
+  ctx.fillText(translate('лет заботы'), sealX, sealY + 30);
 
   return canvas;
 }
@@ -641,7 +807,18 @@ if (giftCertificateForm) {
     const data = new FormData(giftCertificateForm);
     const to = String(data.get('to') || '').trim().slice(0, 40);
     const from = String(data.get('from') || '').trim().slice(0, 40);
-    const canvas = drawGiftCertificate({ to, from });
+    const service = currentGiftService();
+    const sessions = clampSessions(data.get('sessions'));
+    const canvas = drawGiftCertificate({
+      to,
+      from,
+      service: service.name,
+      duration: service.duration,
+      sessions,
+      total: service.price * sessions,
+      priceFrom: service.from,
+      date: new Date()
+    });
 
     // Show the picture first: in-app browsers (Telegram, Instagram) and iOS
     // Safari block programmatic downloads, but a visible image can always be
@@ -679,6 +856,19 @@ if (giftCertificateForm) {
       await navigator.share({ files: [giftFile], title: translate('Подарочный сертификат') });
     } catch { /* The visitor cancelled or the share sheet failed. */ }
   });
+
+  giftServiceSelect?.addEventListener('change', updateGiftTotal);
+  giftSessionsInput?.addEventListener('input', () => {
+    if (giftSessionsInput.value !== '') giftSessionsInput.value = String(clampSessions(giftSessionsInput.value));
+    updateGiftTotal();
+  });
+  giftSessionsInput?.addEventListener('change', () => {
+    giftSessionsInput.value = String(clampSessions(giftSessionsInput.value));
+    updateGiftTotal();
+  });
+
+  buildGiftServices();
+  window.refreshGiftForm = buildGiftServices;
 }
 
 // Keep thousands groups together in right-to-left layouts: with a regular

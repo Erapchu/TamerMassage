@@ -134,6 +134,13 @@ const translationRows = [
   ['Скачайте готовый сертификат', 'Download a ready certificate', 'حمّل شهادة جاهزة'],
   ['Подарок за пару минут', 'A gift in a couple of minutes', 'هدية خلال دقائق'],
   ['Впишите имена — и отправьте картинку тому, кого хотите порадовать.', 'Add the names and send the image to the person you want to treat.', 'أضف الأسماء وأرسل الصورة إلى من تريد إسعاده.'],
+  ['Выберите сеанс и количество, впишите имена — и отправьте картинку тому, кого хотите порадовать.', 'Choose a session and how many, add the names and send the image to the person you want to treat.', 'اختر الجلسة وعددها، وأضف الأسماء، ثم أرسل الصورة إلى من تريد إسعاده.'],
+  ['Сеанс', 'Session', 'الجلسة'],
+  ['Количество', 'Number of sessions', 'عدد الجلسات'],
+  ['Итого', 'Total', 'الإجمالي'],
+  ['Стоимость', 'Price', 'القيمة'],
+  ['Дата', 'Date', 'التاريخ'],
+  ['от', 'from', 'ابتداءً من'],
   ['Кому', 'To', 'إلى'],
   ['От кого', 'From', 'من'],
   ['Имя', 'Name', 'الاسم'],
@@ -266,6 +273,7 @@ function setLanguage(language) {
   updateMenuLabel();
   window.updateServiceLinks?.();
   window.refreshQuiz?.();
+  window.refreshGiftForm?.();
   window.fixPriceSpacing?.();
   try { localStorage.setItem('tamer-language', currentLanguage); } catch { /* Storage may be disabled. */ }
   try {
