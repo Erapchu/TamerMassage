@@ -342,6 +342,7 @@ updateServiceLinks();
 const giftCertificateForm = document.querySelector('[data-gift-certificate]');
 const giftServiceSelect = document.querySelector('[data-gift-service]');
 const giftSessionsInput = giftCertificateForm?.querySelector('[name="sessions"]');
+const giftDateInput = giftCertificateForm?.querySelector('[name="date"]');
 const giftTotalOutput = document.querySelector('[data-gift-total]');
 
 // Read "3 500 ₽" back into a number so the total can be calculated.
@@ -360,6 +361,20 @@ function formatCertificateDate(date) {
   const day = String(date.getDate()).padStart(2, '0');
   const month = String(date.getMonth() + 1).padStart(2, '0');
   return `${day}.${month}.${date.getFullYear()}`;
+}
+
+// <input type="date"> speaks YYYY-MM-DD, while the certificate shows DD.MM.YYYY.
+function toDateInputValue(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function parseInputDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
+  if (!match) return new Date();
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
 }
 
 function giftServices() {
@@ -807,6 +822,7 @@ if (giftCertificateForm) {
     const data = new FormData(giftCertificateForm);
     const to = String(data.get('to') || '').trim().slice(0, 40);
     const from = String(data.get('from') || '').trim().slice(0, 40);
+    const date = parseInputDate(data.get('date'));
     const service = currentGiftService();
     const sessions = clampSessions(data.get('sessions'));
     const canvas = drawGiftCertificate({
@@ -817,7 +833,7 @@ if (giftCertificateForm) {
       sessions,
       total: service.price * sessions,
       priceFrom: service.from,
-      date: new Date()
+      date
     });
 
     // Show the picture first: in-app browsers (Telegram, Instagram) and iOS
@@ -866,6 +882,8 @@ if (giftCertificateForm) {
     giftSessionsInput.value = String(clampSessions(giftSessionsInput.value));
     updateGiftTotal();
   });
+
+  if (giftDateInput && !giftDateInput.value) giftDateInput.value = toDateInputValue(new Date());
 
   buildGiftServices();
   window.refreshGiftForm = buildGiftServices;

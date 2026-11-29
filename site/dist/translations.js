@@ -135,6 +135,7 @@ const translationRows = [
   ['Подарок за пару минут', 'A gift in a couple of minutes', 'هدية خلال دقائق'],
   ['Впишите имена — и отправьте картинку тому, кого хотите порадовать.', 'Add the names and send the image to the person you want to treat.', 'أضف الأسماء وأرسل الصورة إلى من تريد إسعاده.'],
   ['Выберите сеанс и количество, впишите имена — и отправьте картинку тому, кого хотите порадовать.', 'Choose a session and how many, add the names and send the image to the person you want to treat.', 'اختر الجلسة وعددها، وأضف الأسماء، ثم أرسل الصورة إلى من تريد إسعاده.'],
+  ['Выберите сеанс, количество и дату, впишите имена — и отправьте картинку тому, кого хотите порадовать.', 'Choose a session, how many and the date, add the names and send the image to the person you want to treat.', 'اختر الجلسة وعددها والتاريخ، وأضف الأسماء، ثم أرسل الصورة إلى من تريد إسعاده.'],
   ['Сеанс', 'Session', 'الجلسة'],
   ['Количество', 'Number of sessions', 'عدد الجلسات'],
   ['Итого', 'Total', 'الإجمالي'],
