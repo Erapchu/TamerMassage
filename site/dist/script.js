@@ -889,6 +889,82 @@ if (giftCertificateForm) {
   window.refreshGiftForm = buildGiftServices;
 }
 
+// Booking request: builds a ready-to-send message in the visitor's language and
+// opens it in Telegram or WhatsApp. No backend and no stored data.
+const bookingForm = document.querySelector('[data-booking-form]');
+const bookingServiceSelect = document.querySelector('[data-booking-service]');
+
+const bookingMessages = {
+  ru: ({ name, service, date, time, comment }) => {
+    const lines = ['Здравствуйте, Тамер! Хочу записаться на сеанс.'];
+    if (name) lines.push(`Имя: ${name}`);
+    if (service) lines.push(`Услуга: ${service}`);
+    if (date) lines.push(`Дата: ${date}`);
+    if (time) lines.push(`Время: ${time}`);
+    if (comment) lines.push(`Комментарий: ${comment}`);
+    return lines.join('\n');
+  },
+  en: ({ name, service, date, time, comment }) => {
+    const lines = ['Hello, Tamer! I would like to book a session.'];
+    if (name) lines.push(`Name: ${name}`);
+    if (service) lines.push(`Service: ${service}`);
+    if (date) lines.push(`Date: ${date}`);
+    if (time) lines.push(`Time: ${time}`);
+    if (comment) lines.push(`Comment: ${comment}`);
+    return lines.join('\n');
+  },
+  ar: ({ name, service, date, time, comment }) => {
+    const lines = ['مرحباً تامر! أرغب في حجز جلسة.'];
+    if (name) lines.push(`الاسم: ${name}`);
+    if (service) lines.push(`الخدمة: ${service}`);
+    if (date) lines.push(`التاريخ: ${date}`);
+    if (time) lines.push(`الوقت: ${time}`);
+    if (comment) lines.push(`ملاحظة: ${comment}`);
+    return lines.join('\n');
+  }
+};
+
+function buildBookingServices() {
+  if (!bookingServiceSelect) return;
+  const previous = bookingServiceSelect.selectedIndex;
+  const services = giftServices();
+  bookingServiceSelect.replaceChildren(...services.map((service, index) => {
+    const option = document.createElement('option');
+    option.value = String(index);
+    option.textContent = service.priceText ? `${service.name} — ${service.priceText}` : service.name;
+    return option;
+  }));
+  bookingServiceSelect.selectedIndex = Math.max(0, Math.min(previous, services.length - 1));
+}
+
+if (bookingForm) {
+  bookingForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const data = new FormData(bookingForm);
+    const name = String(data.get('name') || '').trim().slice(0, 60);
+    if (!name) {
+      bookingForm.querySelector('[name="name"]')?.focus();
+      return;
+    }
+    const service = bookingServiceSelect?.selectedOptions?.[0]?.textContent.trim() || '';
+    const dateValue = String(data.get('date') || '');
+    const date = dateValue ? formatCertificateDate(parseInputDate(dateValue)) : '';
+    const time = String(data.get('time') || '').trim();
+    const comment = String(data.get('comment') || '').trim().slice(0, 300);
+    const language = document.documentElement.lang || 'ru';
+    const build = bookingMessages[language] || bookingMessages.ru;
+    const text = build({ name, service, date, time, comment });
+    const channel = event.submitter?.dataset.bookingSend || 'telegram';
+    const url = channel === 'whatsapp'
+      ? `https://wa.me/79818554031?text=${encodeURIComponent(text)}`
+      : `https://t.me/Tamelmawardy?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank', 'noopener');
+  });
+
+  buildBookingServices();
+  window.refreshBookingForm = buildBookingServices;
+}
+
 // Keep thousands groups together in right-to-left layouts: with a regular
 // space the browser treats "3 500" as two runs and reorders them in Arabic.
 // A no-break space keeps the amount as one left-to-right unit.

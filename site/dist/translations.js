@@ -157,6 +157,16 @@ const translationRows = [
   ['Выберите сеанс и удобное время.', 'Choose a session and a convenient time.', 'اختر الجلسة والوقت المناسب.'],
   ['Напишите Тамеру в Telegram или позвоните.', 'Message Tamer on Telegram or call.', 'راسل تامر عبر تيليجرام أو اتصل به.'],
   ['Покажите сертификат перед сеансом — с телефона или в распечатанном виде.', 'Show the certificate before your session — on your phone or printed.', 'أظهر الشهادة قبل الجلسة — من الهاتف أو مطبوعة.'],
+  ['Заявка на сеанс', 'Booking request', 'طلب حجز'],
+  ['Ваше имя', 'Your name', 'اسمك'],
+  ['Как к вам обращаться', 'What should we call you?', 'كيف نناديك؟'],
+  ['Услуга', 'Service', 'الخدمة'],
+  ['Желаемая дата', 'Preferred date', 'التاريخ المفضل'],
+  ['Удобное время', 'Preferred time', 'الوقت المناسب'],
+  ['Комментарий', 'Comment', 'ملاحظة'],
+  ['Что беспокоит или пожелания', 'What bothers you, or any requests', 'ما الذي يزعجك أو أي طلبات'],
+  ['Отправить в WhatsApp', 'Send via WhatsApp', 'أرسل عبر واتساب'],
+  ['Откроется мессенджер с готовым сообщением — останется только отправить.', 'A messenger will open with a ready-to-send message — just press send.', 'سيفتح تطبيق المراسلة برسالة جاهزة — كل ما عليك فعله هو الإرسال.'],
   ['Санкт-Петербург', 'St Petersburg', 'سانت بطرسبرغ'],
   ['о движении', 'for movement', 'بالحركة'],
   ['Индивидуальная работа с телом', 'Bodywork tailored to you', 'عناية بالجسم تناسبك'],
@@ -259,7 +269,7 @@ while (walker.nextNode()) {
   }
 }
 const translatedAttributes = [];
-document.querySelectorAll('[aria-label], img[alt], meta[name="description"], input[placeholder]').forEach((element) => {
+document.querySelectorAll('[aria-label], img[alt], meta[name="description"], input[placeholder], textarea[placeholder]').forEach((element) => {
   ['aria-label', 'alt', 'content', 'placeholder'].forEach((attribute) => {
     if (element.hasAttribute(attribute)) translatedAttributes.push({ element, attribute, source: element.getAttribute(attribute) });
   });
@@ -306,6 +316,7 @@ function setLanguage(language) {
   window.updateServiceLinks?.();
   window.refreshQuiz?.();
   window.refreshGiftForm?.();
+  window.refreshBookingForm?.();
   window.fixPriceSpacing?.();
   try { localStorage.setItem('tamer-language', currentLanguage); } catch { /* Storage may be disabled. */ }
   try {
