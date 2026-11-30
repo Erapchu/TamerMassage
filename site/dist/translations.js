@@ -121,7 +121,7 @@ const translationRows = [
   ['Подарочный сертификат', 'Gift certificate', 'شهادة هدية'],
   ['Подарите не вещь,', 'Give an experience,', 'أهدِ تجربة،'],
   ['а хорошее самочувствие.', 'not an object.', 'لا شيئاً مادياً.'],
-  ['Сертификат Тамера — это конкретная забота: время тишины, тёплые руки и тело, которое наконец выдохнуло. Действует 6 месяцев, оформляется за пару минут в Telegram.', 'A Tamer certificate is care you can hand over: quiet time, warm hands and a body that finally exhales. Valid for 6 months, arranged in a couple of minutes on Telegram.', 'شهادة تامر هي عناية تُهديها: وقت من الهدوء، ويدان دافئتان، وجسم يستريح أخيراً. صالحة لمدة 6 أشهر، وتُطلب خلال دقائق عبر تيليجرام.'],
+  ['Сертификат Тамера — это конкретная забота: время тишины, тёплые руки и тело, которое наконец выдохнуло. Действует 3 месяца, оформляется за пару минут в Telegram.', 'A Tamer certificate is care you can hand over: quiet time, warm hands and a body that finally exhales. Valid for 3 months, arranged in a couple of minutes on Telegram.', 'شهادة تامر هي عناية تُهديها: وقت من الهدوء، ويدان دافئتان، وجسم يستريح أخيراً. صالحة لمدة 3 أشهر، وتُطلب خلال دقائق عبر تيليجرام.'],
   ['Один сеанс', 'One session', 'جلسة واحدة'],
   ['Лечебный массаж, 90 минут', 'Therapeutic massage, 90 minutes', 'تدليك علاجي، 90 دقيقة'],
   ['Комплекс', 'Combined session', 'جلسة متكاملة'],
@@ -129,8 +129,31 @@ const translationRows = [
   ['Два сеанса', 'Two sessions', 'جلستان'],
   ['Два лечебных сеанса, 90 минут каждый', 'Two therapeutic sessions, 90 minutes each', 'جلستان علاجيتان، 90 دقيقة لكل منهما'],
   ['Выбрать', 'Choose', 'اختر'],
-  ['Действует 6 месяцев · оформляется в Telegram', 'Valid for 6 months · arranged in Telegram', 'صالحة لمدة 6 أشهر · تُطلب عبر تيليجرام'],
+  ['Действует 3 месяца · оформляется в Telegram', 'Valid for 3 months · arranged in Telegram', 'صالحة لمدة 3 أشهر · تُطلب عبر تيليجرام'],
   ['лет заботы', 'years of care', 'عاماً من العناية'],
+  ['Скачайте готовый сертификат', 'Download a ready certificate', 'حمّل شهادة جاهزة'],
+  ['Подарок за пару минут', 'A gift in a couple of minutes', 'هدية خلال دقائق'],
+  ['Впишите имена — и отправьте картинку тому, кого хотите порадовать.', 'Add the names and send the image to the person you want to treat.', 'أضف الأسماء وأرسل الصورة إلى من تريد إسعاده.'],
+  ['Выберите сеанс и количество, впишите имена — и отправьте картинку тому, кого хотите порадовать.', 'Choose a session and how many, add the names and send the image to the person you want to treat.', 'اختر الجلسة وعددها، وأضف الأسماء، ثم أرسل الصورة إلى من تريد إسعاده.'],
+  ['Выберите сеанс, количество и дату, впишите имена — и отправьте картинку тому, кого хотите порадовать.', 'Choose a session, how many and the date, add the names and send the image to the person you want to treat.', 'اختر الجلسة وعددها والتاريخ، وأضف الأسماء، ثم أرسل الصورة إلى من تريد إسعاده.'],
+  ['Сеанс', 'Session', 'الجلسة'],
+  ['Количество', 'Number of sessions', 'عدد الجلسات'],
+  ['Итого', 'Total', 'الإجمالي'],
+  ['Стоимость', 'Price', 'القيمة'],
+  ['Дата', 'Date', 'التاريخ'],
+  ['от', 'from', 'ابتداءً من'],
+  ['Кому', 'To', 'إلى'],
+  ['От кого', 'From', 'من'],
+  ['Имя', 'Name', 'الاسم'],
+  ['Скачать сертификат', 'Download certificate', 'تحميل الشهادة'],
+  ['Создать сертификат', 'Create certificate', 'إنشاء الشهادة'],
+  ['Скачать PNG', 'Download PNG', 'تحميل PNG'],
+  ['Отправить', 'Share', 'مشاركة'],
+  ['Готовый подарочный сертификат', 'Ready gift certificate', 'شهادة هدية جاهزة'],
+  ['На телефоне нажмите на картинку и удерживайте — затем «Сохранить изображение».', 'On a phone, press and hold the image, then choose “Save image”.', 'على الهاتف، اضغط على الصورة مع الاستمرار ثم اختر «حفظ الصورة».'],
+  ['На сеанс массажа', 'For a massage session', 'لجلسة تدليك'],
+  ['Действует 3 месяца', 'Valid for 3 months', 'صالحة لمدة 3 أشهر'],
+  ['Санкт-Петербург', 'St Petersburg', 'سانت بطرسبرغ'],
   ['о движении', 'for movement', 'بالحركة'],
   ['Индивидуальная работа с телом', 'Bodywork tailored to you', 'عناية بالجسم تناسبك'],
   ['Тамер — на главную', 'Tamer — home', 'تامر — الصفحة الرئيسية'],
@@ -186,6 +209,29 @@ const translationRows = [
   ['Спине нужен полный сеанс: прогреваем мышцы, прорабатываем вдоль позвоночника и закрепляем результат спокойным дыханием.', 'Your back needs a full session: we warm the muscles, work along the spine and settle the result with calm breathing.', 'الظهر يحتاج إلى جلسة كاملة: ندفّئ العضلات، ونعمل على طول العمود الفقري، ونثبّت النتيجة بتنفّس هادئ.'],
   ['Ногам помогает сочетание ручной проработки и аппаратной стимуляции — уходит тяжесть, возвращается лёгкость шага.', 'Legs benefit from hands-on work combined with device stimulation: heaviness fades and your step feels light again.', 'تستفيد الساقان من الجمع بين العمل اليدوي والتحفيز بالأجهزة: يزول الثقل وتعود خفة الخطوة.'],
   ['Когда устало всё тело, важнее не сила, а ритм: спокойный сеанс помогает нервной системе переключиться и выдохнуть.', 'When your whole body is tired, rhythm matters more than force: a calm session helps the nervous system switch off and exhale.', 'عندما يكون الجسم كله متعباً، يكون الإيقاع أهم من القوة: جلسة هادئة تساعد الجهاز العصبي على الاسترخاء والتنفّس.'],
+  ['Вопросы и ответы', 'Questions & answers', 'الأسئلة والأجوبة'],
+  ['Перед первым визитом', 'Before your first visit', 'قبل زيارتك الأولى'],
+  ['Спокойно', 'Calm', 'بهدوء'],
+  ['и без сюрпризов.', 'and no surprises.', 'ودون مفاجآت.'],
+  ['Коротко о том, как всё устроено: что будет на первом сеансе, что взять с собой и когда лучше подождать.', 'A short guide to how it all works: what happens at your first session, what to bring and when it is better to wait.', 'دليل موجز لما يحدث: ماذا ينتظرك في الجلسة الأولى، وماذا تأخذ معك، ومتى يُفضّل الانتظار.'],
+  ['Как проходит первый визит?', 'How does the first visit work?', 'كيف تتم زيارتك الأولى؟'],
+  ['Мы начинаем с короткого разговора: что беспокоит, как давно и чего вы ждёте от сеанса. Затем Тамер подбирает формат и работает в комфортном для вас темпе. После сеанса — несколько минут на отдых и понятные рекомендации.', 'We start with a short conversation: what is bothering you, how long it has been going on and what you hope to get from the session. Then Tamer chooses the right format and works at a pace that feels comfortable for you. Afterwards, you get a few minutes to rest and clear aftercare advice.', 'نبدأ بحوار قصير: ما الذي يزعجك، ومنذ متى، وما تتوقعه من الجلسة. بعد ذلك يختار تامر الصيغة المناسبة ويعمل بالإيقاع الذي يريحك. وبعد الجلسة تحصل على بضع دقائق للراحة وإرشادات واضحة.'],
+  ['Что взять с собой?', 'What should I bring?', 'ماذا تأخذ معك؟'],
+  ['Ничего особенного не нужно. Достаточно удобной одежды, которую не жалко, и хорошего настроения. Полотенца, масла и всё необходимое для сеанса уже есть. Если у вас есть свежие обследования или заключения врача — возьмите их, это поможет точнее подобрать работу.', 'Nothing special. Comfortable clothes you do not mind and a good mood are enough. Towels, oils and everything needed for the session are already here. If you have recent tests or a doctor’s report, bring them along — they help us choose the right approach more precisely.', 'لا تحتاج إلى شيء خاص. يكفي أن ترتدي ملابس مريحة لا تمانع في استخدامها، وأن تأتي بروح معنوية جيدة. المناشف والزيوت وكل ما تحتاجه الجلسة متوفر لدينا. وإذا كانت لديك فحوصات أو تقارير طبية حديثة، فأحضرها معك؛ ستساعد على اختيار العمل المناسب بدقة أكبر.'],
+  ['Есть ли противопоказания?', 'Are there any contraindications?', 'هل هناك موانع للجلسة؟'],
+  ['Да, как у любого массажа. Мы не проводим сеанс при высокой температуре, острых воспалениях, открытых ранах, кровотечениях, онкологии в активной фазе и некоторых заболеваниях кожи. Если есть хронические диагнозы или вы недавно перенесли операцию — обязательно скажите об этом до записи. Тамер честно скажет, если сеанс лучше отложить или сначала обратиться к врачу.', 'Yes, as with any massage. We do not hold a session during a high fever, acute inflammation, open wounds, bleeding, active cancer or certain skin conditions. If you have chronic diagnoses or have recently had surgery, please tell us before booking. Tamer will be honest if it is better to postpone the session or see a doctor first.', 'نعم، كما هو الحال مع أي تدليك. لا نُجري الجلسة في حال ارتفاع الحرارة، أو الالتهابات الحادة، أو الجروح المفتوحة، أو النزيف، أو الأورام في مرحلتها النشطة، أو بعض أمراض الجلد. إذا كانت لديك تشخيصات مزمنة أو أجريت عملية جراحية حديثاً، فأخبرنا بذلك قبل الحجز. سيخبرك تامر بصراحة إذا كان من الأفضل تأجيل الجلسة أو مراجعة الطبيب أولاً.'],
+  ['Сколько нужно сеансов?', 'How many sessions do I need?', 'كم جلسة تحتاج؟'],
+  ['Зависит от запроса. Иногда достаточно одного сеанса, чтобы снять напряжение после долгой недели. Для устойчивого результата при хроническом напряжении или боли обычно нужен курс из 3–5 сеансов с интервалом 5–7 дней. Точнее скажем после первого визита — без навязывания курса.', 'It depends on your needs. Sometimes one session is enough to release the tension of a long week. For a lasting result with chronic tension or pain, a course of 3–5 sessions every 5–7 days is usually recommended. We will be more precise after your first visit — with no pressure to book a course.', 'يعتمد ذلك على احتياجك. أحياناً تكفي جلسة واحدة لتخفيف التوتر بعد أسبوع طويل. وللحصول على نتيجة مستدامة مع التوتر المزمن أو الألم، تحتاج عادةً إلى دورة من 3–5 جلسات بفاصل 5–7 أيام. سنحدد ذلك بدقة أكبر بعد الزيارة الأولى، دون فرض دورة كاملة.'],
+  ['Важно', 'Important', 'مهم'],
+  ['Когда лучше отложить сеанс', 'When to postpone your session', 'متى يُفضّل تأجيل الجلسة'],
+  ['Высокая температура или острое воспаление', 'A high fever or acute inflammation', 'ارتفاع الحرارة أو التهاب حاد'],
+  ['Открытые раны, свежие травмы, кровотечения', 'Open wounds, recent injuries or bleeding', 'جروح مفتوحة أو إصابات حديثة أو نزيف'],
+  ['Онкология в активной фазе', 'Active cancer', 'الأورام في مرحلتها النشطة'],
+  ['Тромбоз и острые сосудистые состояния', 'Thrombosis and acute vascular conditions', 'الجلطات والحالات الوعائية الحادة'],
+  ['Грибковые и гнойничковые заболевания кожи', 'Fungal or purulent skin conditions', 'الأمراض الفطرية والتقيحية للجلد'],
+  ['Беременность — только после согласования с врачом', 'Pregnancy — only after consulting your doctor', 'الحمل — فقط بعد استشارة الطبيب'],
+  ['Это не медицинская консультация. При сомнениях сначала обратитесь к своему врачу — а Тамер подскажет, когда можно вернуться к массажу.', 'This is not medical advice. If you are unsure, see your doctor first — Tamer will tell you when you can return to massage.', 'هذه ليست استشارة طبية. عند الشك، راجع طبيبك أولاً، وسيخبرك تامر متى يمكنك العودة إلى التدليك.'],
+  ['Задать вопрос в Telegram', 'Ask a question on Telegram', 'اطرح سؤالاً عبر تيليجرام'],
 ];
 
 const translations = new Map(translationRows.map((row) => [row[0], row]));
@@ -205,8 +251,8 @@ while (walker.nextNode()) {
   }
 }
 const translatedAttributes = [];
-document.querySelectorAll('[aria-label], img[alt], meta[name="description"]').forEach((element) => {
-  ['aria-label', 'alt', 'content'].forEach((attribute) => {
+document.querySelectorAll('[aria-label], img[alt], meta[name="description"], input[placeholder]').forEach((element) => {
+  ['aria-label', 'alt', 'content', 'placeholder'].forEach((attribute) => {
     if (element.hasAttribute(attribute)) translatedAttributes.push({ element, attribute, source: element.getAttribute(attribute) });
   });
 });
@@ -235,6 +281,12 @@ function setLanguage(language) {
   });
   translatedAttributes.forEach(({ element, attribute, source }) => element.setAttribute(attribute, translate(source)));
   document.title = translate(originalTitle);
+  const canonical = document.getElementById('canonical');
+  if (canonical) {
+    const canonicalUrl = new URL('https://tamelmawardy.github.io/TamerMassage/');
+    if (currentLanguage !== 'ru') canonicalUrl.searchParams.set('lang', currentLanguage);
+    canonical.href = canonicalUrl.href;
+  }
   const selectedLanguage = languageButtons.find((button) => button.dataset.language === currentLanguage);
   languageSelect.querySelector('.language-flag').src = selectedLanguage.querySelector('img').getAttribute('src');
   const languageName = languageSelect.querySelector('.language-name');
@@ -245,8 +297,15 @@ function setLanguage(language) {
   updateMenuLabel();
   window.updateServiceLinks?.();
   window.refreshQuiz?.();
+  window.refreshGiftForm?.();
   window.fixPriceSpacing?.();
   try { localStorage.setItem('tamer-language', currentLanguage); } catch { /* Storage may be disabled. */ }
+  try {
+    const url = new URL(location.href);
+    if (currentLanguage === 'ru') url.searchParams.delete('lang');
+    else url.searchParams.set('lang', currentLanguage);
+    history.replaceState(null, '', url);
+  } catch { /* History may be unavailable. */ }
 }
 
 languageSelect.addEventListener('click', () => {
@@ -281,4 +340,8 @@ languagePicker.addEventListener('focusout', (event) => {
 });
 let savedLanguage = 'ru';
 try { savedLanguage = localStorage.getItem('tamer-language') || 'ru'; } catch { /* Russian remains the default. */ }
+try {
+  const requested = new URLSearchParams(location.search).get('lang');
+  if (['ru', 'en', 'ar'].includes(requested)) savedLanguage = requested;
+} catch { /* Keep the saved language. */ }
 setLanguage(savedLanguage);
