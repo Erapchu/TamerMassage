@@ -415,8 +415,9 @@ html[data-theme="dark"] .roy .eyebrow { color: var(--moss); }
 .contact-orbit { justify-self: end; width: min(32vw, 360px); aspect-ratio: 1; border: 1px solid rgba(216,230,164,.55); border-radius: 50%; display: grid; place-items: center; align-content: center; text-align: center; }
 .contact-orbit span { font-family: "Prata", Georgia, serif; color: var(--lime); font-size: clamp(4rem, 8vw, 7rem); line-height: 1; }
 .contact-orbit small { margin-top: 18px; color: rgba(255,255,255,.65); text-transform: uppercase; letter-spacing: .16em; }
-.contact-inner > p.contact-hours { display: inline-flex; align-items: center; gap: 10px; width: auto; max-width: none; margin: 0 0 26px; padding: 9px 16px; border: 1px solid rgba(216,230,164,.45); border-radius: 999px; color: var(--lime); font-size: .78rem; letter-spacing: .04em; }
-.contact-inner > p.contact-hours::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 4px rgba(216,230,164,.18); }
+.contact-inner > p.contact-hours { display: inline-block; max-width: 100%; margin: 0 0 26px; padding: 9px 16px; border: 1px solid rgba(216,230,164,.45); border-radius: 999px; color: var(--lime); font-size: .78rem; line-height: 1.5; letter-spacing: .04em; }
+.contact-inner > p.contact-hours::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 4px rgba(216,230,164,.18); vertical-align: middle; }
+html[dir="rtl"] .contact-inner > p.contact-hours::before { margin-right: 0; margin-left: 8px; }
 html[lang="ar"] .contact-hours { letter-spacing: normal; }
 .booking-form { width: min(100%, 640px); margin: 0 0 26px; padding: 22px 24px; border: 1px solid rgba(255,255,255,.22); border-radius: 18px; background: rgba(255,255,255,.06); }
 .booking-form-title { margin: 0 0 16px; color: var(--lime); font-size: .68rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
