@@ -233,6 +233,14 @@ body.lightbox-open { overflow: hidden; }
 .gift-card-link span { transition: transform .2s ease; }
 .gift-card-link:hover span { transform: translate(2px, -2px); }
 .gift-note { margin: 22px 0 0; color: var(--muted); font-size: .74rem; letter-spacing: .04em; }
+.gift-redemption { margin-top: 30px; padding: 26px 30px; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); }
+.gift-redemption-title { margin: 0 0 18px; color: var(--moss-ink); font-size: .66rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.gift-redemption-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 0; padding: 0; list-style: none; }
+.gift-redemption-steps li { display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: start; padding-top: 14px; border-top: 1px solid var(--line); }
+.gift-redemption-steps span { color: var(--moss-ink); font-size: .7rem; font-weight: 700; letter-spacing: .08em; }
+.gift-redemption-steps p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.55; }
+html[data-theme="dark"] .gift-redemption { background: rgba(255, 255, 255, .03); }
+html[lang="ar"] .gift-redemption-title { letter-spacing: normal; }
 .gift-certificate { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; margin-top: 26px; padding: 30px 34px; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); }
 .gift-certificate-copy .eyebrow { margin-bottom: 12px; }
 .gift-certificate-copy h3 { margin: 0 0 8px; font-family: "Prata", Georgia, serif; font-size: 1.5rem; font-weight: 400; }
@@ -523,6 +531,8 @@ html.has-js [data-reveal].is-revealed { opacity: 1; transform: none; }
   .gift-card { padding: 22px 22px 18px; }
   .gift-card h3 { font-size: 1.25rem; }
   .gift-note { margin-top: 16px; font-size: .7rem; }
+  .gift-redemption { margin-top: 24px; padding: 22px 20px; }
+  .gift-redemption-steps { grid-template-columns: 1fr; gap: 14px; }
   .gift-certificate { grid-template-columns: 1fr; gap: 22px; padding: 24px 20px; }
   .gift-certificate-form { grid-template-columns: 1fr; }
   .quiz-head { grid-template-columns: 1fr; gap: 14px; }

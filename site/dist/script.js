@@ -761,7 +761,7 @@ function drawGiftCertificate({ to, from, service, duration, sessions, total, pri
   ctx.direction = 'ltr';
   ctx.fillStyle = 'rgba(95, 109, 96, .7)';
   ctx.font = `500 13px ${sans}`;
-  ctx.fillText('tamelmawardy.github.io/TamerMassage', W / 2, 936);
+  ctx.fillText('Tam.com.ru', W / 2, 936);
 
   // Wax-style seal, stamped over the rule.
   const sealX = mirror(W - 236);

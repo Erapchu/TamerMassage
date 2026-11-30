@@ -153,6 +153,10 @@ const translationRows = [
   ['На телефоне нажмите на картинку и удерживайте — затем «Сохранить изображение».', 'On a phone, press and hold the image, then choose “Save image”.', 'على الهاتف، اضغط على الصورة مع الاستمرار ثم اختر «حفظ الصورة».'],
   ['На сеанс массажа', 'For a massage session', 'لجلسة تدليك'],
   ['Действует 3 месяца', 'Valid for 3 months', 'صالحة لمدة 3 أشهر'],
+  ['Как воспользоваться сертификатом', 'How to use your certificate', 'كيف تستخدم شهادة الهدية'],
+  ['Выберите сеанс и удобное время.', 'Choose a session and a convenient time.', 'اختر الجلسة والوقت المناسب.'],
+  ['Напишите Тамеру в Telegram или позвоните.', 'Message Tamer on Telegram or call.', 'راسل تامر عبر تيليجرام أو اتصل به.'],
+  ['Покажите сертификат перед сеансом — с телефона или в распечатанном виде.', 'Show the certificate before your session — on your phone or printed.', 'أظهر الشهادة قبل الجلسة — من الهاتف أو مطبوعة.'],
   ['Санкт-Петербург', 'St Petersburg', 'سانت بطرسبرغ'],
   ['о движении', 'for movement', 'بالحركة'],
   ['Индивидуальная работа с телом', 'Bodywork tailored to you', 'عناية بالجسم تناسبك'],
@@ -232,6 +236,10 @@ const translationRows = [
   ['Беременность — только после согласования с врачом', 'Pregnancy — only after consulting your doctor', 'الحمل — فقط بعد استشارة الطبيب'],
   ['Это не медицинская консультация. При сомнениях сначала обратитесь к своему врачу — а Тамер подскажет, когда можно вернуться к массажу.', 'This is not medical advice. If you are unsure, see your doctor first — Tamer will tell you when you can return to massage.', 'هذه ليست استشارة طبية. عند الشك، راجع طبيبك أولاً، وسيخبرك تامر متى يمكنك العودة إلى التدليك.'],
   ['Задать вопрос в Telegram', 'Ask a question on Telegram', 'اطرح سؤالاً عبر تيليجرام'],
+  ['Как воспользоваться сертификатом?', 'How do I use the certificate?', 'كيف أستخدم شهادة الهدية؟'],
+  ['Выберите подходящий сеанс, напишите Тамеру в Telegram или позвоните — он подскажет свободное время. Перед визитом покажите сертификат с телефона или в распечатанном виде. Сертификат действует 3 месяца с даты оформления.', 'Choose the session you would like, message Tamer on Telegram or call — he will suggest a free time. Before your visit, show the certificate on your phone or printed. The certificate is valid for 3 months from the date it was issued.', 'اختر الجلسة التي تريدها، وراسل تامر عبر تيليجرام أو اتصل به — وسيقترح لك وقتاً متاحاً. قبل الزيارة، أظهر الشهادة من هاتفك أو مطبوعة. الشهادة صالحة لمدة 3 أشهر من تاريخ إصدارها.'],
+  ['Что если нужно перенести или отменить запись?', 'What if I need to reschedule or cancel?', 'ماذا لو احتجت إلى تأجيل الموعد أو إلغائه؟'],
+  ['Просто напишите или позвоните минимум за 24 часа до сеанса — перенесём на удобное время без вопросов. Если отменить нужно в день визита, предупредите как можно раньше: это поможет сохранить окно для другого клиента.', 'Just message or call at least 24 hours before your session and we will move it to a convenient time, no questions asked. If you need to cancel on the day of your visit, let us know as early as possible so the slot can be offered to someone else.', 'فقط راسلنا أو اتصل بنا قبل 24 ساعة على الأقل من الجلسة، وسننقلها إلى وقت يناسبك دون أي أسئلة. إذا احتجت إلى الإلغاء في يوم الزيارة، فأخبرنا في أقرب وقت ممكن حتى نتيح الموعد لشخص آخر.'],
 ];
 
 const translations = new Map(translationRows.map((row) => [row[0], row]));
