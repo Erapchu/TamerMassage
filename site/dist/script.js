@@ -746,7 +746,7 @@ function drawGiftCertificate({ to, from, service, duration, sessions, total, pri
   ctx.direction = rtl ? 'rtl' : 'ltr';
   ctx.fillStyle = muted;
   ctx.font = `400 20px ${sans}`;
-  ctx.fillText(translate('Действует 6 месяцев'), mirror(112), 836);
+  ctx.fillText(translate('Действует 3 месяца'), mirror(112), 836);
   ctx.direction = 'ltr';
   ctx.fillStyle = forest;
   ctx.font = `700 32px ${sans}`;
