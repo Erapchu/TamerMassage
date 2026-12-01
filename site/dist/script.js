@@ -893,6 +893,108 @@ if (giftCertificateForm) {
 // opens it in Telegram or WhatsApp. No backend and no stored data.
 const bookingForm = document.querySelector('[data-booking-form]');
 const bookingServiceSelect = document.querySelector('[data-booking-service]');
+const bookingDays = document.querySelector('[data-booking-days]');
+const bookingTimes = document.querySelector('[data-booking-times]');
+const bookingDateInput = document.querySelector('[data-booking-date]');
+const bookingTimeInput = document.querySelector('[data-booking-time]');
+
+// Tamer's slot rules: two-hour steps, a short Friday and a late Sunday.
+function bookingHoursFor(date) {
+  const day = date.getDay();
+  if (day === 6) return [];
+  if (day === 5) return ['12:00', '14:00', '16:00'];
+  if (day === 0) return ['16:00', '18:00', '20:00', '22:00'];
+  return ['12:00', '14:00', '16:00', '18:00', '20:00', '22:00'];
+}
+
+// Today only keeps slots that are still ahead; other days show every slot.
+function bookingSlotsFor(date) {
+  const now = new Date();
+  const hours = bookingHoursFor(date);
+  if (date.toDateString() !== now.toDateString()) return hours;
+  return hours.filter((slot) => {
+    const [hour, minute] = slot.split(':').map(Number);
+    const start = new Date(date);
+    start.setHours(hour, minute, 0, 0);
+    return start.getTime() > now.getTime();
+  });
+}
+
+function bookingLocale() {
+  const language = document.documentElement.lang || 'ru';
+  if (language === 'en') return 'en-GB';
+  if (language === 'ar') return 'ar-u-nu-latn';
+  return 'ru-RU';
+}
+
+// The next week of open days, skipping Saturday and today's past slots.
+function bookingOpenDays(count) {
+  const days = [];
+  const cursor = new Date();
+  cursor.setHours(0, 0, 0, 0);
+  for (let step = 0; step < 21 && days.length < count; step += 1) {
+    if (bookingSlotsFor(cursor).length) days.push(new Date(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return days;
+}
+
+function renderBookingTimes(dateValue, timeValue) {
+  if (!bookingTimes) return;
+  const hint = document.createElement('span');
+  hint.className = 'booking-times-hint';
+  if (!dateValue) {
+    hint.textContent = translate('Сначала выберите день');
+    bookingTimes.replaceChildren(hint);
+    return;
+  }
+  const slots = bookingSlotsFor(parseInputDate(dateValue));
+  if (!slots.length) {
+    hint.textContent = translate('На этот день окон нет');
+    bookingTimes.replaceChildren(hint);
+    return;
+  }
+  bookingTimes.replaceChildren(...slots.map((slot) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'booking-time';
+    button.dataset.slotTime = slot;
+    button.setAttribute('aria-pressed', String(slot === timeValue));
+    button.textContent = slot;
+    return button;
+  }));
+}
+
+function buildBookingDays() {
+  if (!bookingDays) return;
+  const locale = bookingLocale();
+  const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+  const dateFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
+  const days = bookingOpenDays(7);
+  const previousDate = bookingDateInput?.value || '';
+  const stillOpen = days.some((day) => toDateInputValue(day) === previousDate);
+  if (bookingDateInput) bookingDateInput.value = stillOpen ? previousDate : '';
+  if (bookingTimeInput && !stillOpen) bookingTimeInput.value = '';
+
+  bookingDays.replaceChildren(...days.map((day) => {
+    const value = toDateInputValue(day);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'booking-day';
+    button.dataset.slotDate = value;
+    button.setAttribute('aria-pressed', String(value === bookingDateInput?.value));
+    const weekday = document.createElement('span');
+    weekday.className = 'booking-day-weekday';
+    weekday.textContent = weekdayFormat.format(day).replace(/\.$/, '');
+    const label = document.createElement('span');
+    label.className = 'booking-day-date';
+    label.textContent = dateFormat.format(day);
+    button.append(weekday, label);
+    return button;
+  }));
+
+  renderBookingTimes(bookingDateInput?.value || '', bookingTimeInput?.value || '');
+}
 
 const bookingMessages = {
   ru: ({ name, service, date, time, comment }) => {
@@ -937,6 +1039,26 @@ function buildBookingServices() {
   bookingServiceSelect.selectedIndex = Math.max(0, Math.min(previous, services.length - 1));
 }
 
+bookingDays?.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-slot-date]');
+  if (!button) return;
+  if (bookingDateInput) bookingDateInput.value = button.dataset.slotDate;
+  if (bookingTimeInput) bookingTimeInput.value = '';
+  bookingDays.querySelectorAll('[data-slot-date]').forEach((dayButton) => {
+    dayButton.setAttribute('aria-pressed', String(dayButton === button));
+  });
+  renderBookingTimes(button.dataset.slotDate, '');
+});
+
+bookingTimes?.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-slot-time]');
+  if (!button) return;
+  if (bookingTimeInput) bookingTimeInput.value = button.dataset.slotTime;
+  bookingTimes.querySelectorAll('[data-slot-time]').forEach((timeButton) => {
+    timeButton.setAttribute('aria-pressed', String(timeButton === button));
+  });
+});
+
 if (bookingForm) {
   bookingForm.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -962,7 +1084,11 @@ if (bookingForm) {
   });
 
   buildBookingServices();
-  window.refreshBookingForm = buildBookingServices;
+  buildBookingDays();
+  window.refreshBookingForm = () => {
+    buildBookingServices();
+    buildBookingDays();
+  };
 }
 
 // Keep thousands groups together in right-to-left layouts: with a regular
