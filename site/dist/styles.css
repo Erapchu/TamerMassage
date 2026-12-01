@@ -235,10 +235,12 @@ body.lightbox-open { overflow: hidden; }
 .gift-note { margin: 22px 0 0; color: var(--muted); font-size: .74rem; letter-spacing: .04em; }
 .gift-redemption { margin-top: 30px; padding: 26px 30px; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); }
 .gift-redemption-title { margin: 0 0 18px; color: var(--moss-ink); font-size: .66rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-.gift-redemption-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 0; padding: 0; list-style: none; }
+.gift-redemption-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin: 0; padding: 0; list-style: none; }
 .gift-redemption-steps li { display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: start; padding-top: 14px; border-top: 1px solid var(--line); }
 .gift-redemption-steps span { color: var(--moss-ink); font-size: .7rem; font-weight: 700; letter-spacing: .08em; }
 .gift-redemption-steps p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.55; }
+.gift-redemption-steps li:last-child { border-top-color: var(--moss); }
+.gift-redemption-steps li:last-child p { color: var(--ink); font-weight: 600; }
 html[data-theme="dark"] .gift-redemption { background: rgba(255, 255, 255, .03); }
 html[lang="ar"] .gift-redemption-title { letter-spacing: normal; }
 .gift-certificate { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; margin-top: 26px; padding: 30px 34px; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); }
@@ -498,6 +500,7 @@ html.has-js [data-reveal].is-revealed { opacity: 1; transform: none; }
   .faq-cta { width: auto; justify-self: start; }
   .roy { grid-template-columns: 1.05fr .95fr; gap: 50px; }
   .roy-collage { height: 500px; }
+  .gift-redemption-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 720px) {
