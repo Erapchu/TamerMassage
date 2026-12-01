@@ -785,7 +785,7 @@ function drawGiftCertificate({ to, from, service, duration, sessions, total, pri
   ctx.textAlign = 'center';
   ctx.fillStyle = forest;
   ctx.font = '400 44px "Prata", Georgia, serif';
-  ctx.fillText('12+', sealX, sealY + 3);
+  ctx.fillText('14+', sealX, sealY + 3);
   ctx.fillStyle = muted;
   ctx.font = `600 13px ${sans}`;
   ctx.direction = rtl ? 'rtl' : 'ltr';
