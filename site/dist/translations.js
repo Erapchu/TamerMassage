@@ -87,7 +87,7 @@ const translationRows = [
   ['Запись и консультация', 'Booking & consultation', 'الحجز والاستشارة'],
   ['Давайте начнём', 'Let’s start', 'لنبدأ'],
   ['с вашего запроса.', 'with your needs.', 'باحتياجاتك.'],
-  ['Позвоните Тамеру: расскажите, что беспокоит, и он поможет выбрать подходящий формат и время.', 'Call Tamer: tell him what is bothering you and he will help you choose the right format and time.', 'اتصل بتامر: أخبره بما يزعجك وسيساعدك في اختيار الصيغة والوقت المناسبين.'],
+  ['Напишите Тамеру: расскажите, что беспокоит, и он поможет выбрать подходящий формат и время.', 'Write to Tamer: tell him what is bothering you and he will help you choose the right format and time.', 'راسل تامر: أخبره بما يزعجك وسيساعدك في اختيار الصيغة والوقت المناسبين.'],
   ['Как записаться', 'How to book', 'كيفية الحجز'],
   ['Адрес', 'Address', 'العنوان'],
   ['Приморский район.', 'Primorsky district.', 'حي بريمورسكي.'],
