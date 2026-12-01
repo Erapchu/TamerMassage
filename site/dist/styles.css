@@ -265,6 +265,9 @@ html[lang="ar"] .gift-redemption-title { letter-spacing: normal; }
 .gift-certificate-actions .button { min-height: 46px; padding-inline: 22px; }
 .gift-certificate-actions .button[hidden] { display: none; }
 .gift-certificate-hint { margin: 0; max-width: 560px; color: var(--muted); font-size: .78rem; line-height: 1.5; }
+.gift-certificate-activate { max-width: 620px; margin: 0; padding: 15px 20px; border-left: 3px solid var(--moss); border-radius: 0 14px 14px 0; background: rgba(113, 152, 76, .09); color: var(--ink); font-family: "Prata", Georgia, serif; font-size: 1.02rem; line-height: 1.55; }
+html[dir="rtl"] .gift-certificate-activate { border-left: 0; border-right: 3px solid var(--moss); border-radius: 14px 0 0 14px; }
+html[lang="ar"] .gift-certificate-activate { font-family: Tahoma, Arial, sans-serif; line-height: 1.7; }
 html[dir="rtl"] .gift-certificate-form label,
 html[dir="rtl"] .gift-certificate-total { text-align: right; }
 html[dir="rtl"] .gift-certificate-form select { padding-right: 14px; padding-left: 38px; background-position: left 14px center; }
