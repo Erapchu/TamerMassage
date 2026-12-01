@@ -377,6 +377,14 @@ html[lang="ar"] .faq-item summary, html[lang="ar"] .faq-card h3 { font-family: T
 .steps li > span { color: var(--moss-ink); font-size: .72rem; }
 .steps h3 { margin-bottom: 5px; font-size: 1.05rem; }
 .steps p { margin: 0; color: var(--muted); font-size: .88rem; }
+.session-prep { margin-top: 56px; padding: 26px 30px; border-radius: 22px; background: rgba(113, 152, 76, .08); }
+.session-prep-title { margin: 0 0 18px; color: var(--moss-ink); font-size: .66rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.session-prep-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin: 0; padding: 0; list-style: none; }
+.session-prep-list li { display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: start; }
+.session-prep-list span { color: var(--moss-ink); font-size: .7rem; font-weight: 700; letter-spacing: .08em; }
+.session-prep-list p { margin: 0; color: var(--ink); font-size: .86rem; line-height: 1.55; }
+html[data-theme="dark"] .session-prep { background: rgba(169, 204, 130, .08); }
+html[lang="ar"] .session-prep-title { letter-spacing: normal; }
 
 .equipment { display: grid; grid-template-columns: .65fr 1.35fr; column-gap: 8vw; }
 .equipment .section-label { grid-column: 1 / -1; }
@@ -501,6 +509,7 @@ html.has-js [data-reveal].is-revealed { opacity: 1; transform: none; }
   .roy { grid-template-columns: 1.05fr .95fr; gap: 50px; }
   .roy-collage { height: 500px; }
   .gift-redemption-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .session-prep-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 720px) {
@@ -604,6 +613,8 @@ html.has-js [data-reveal].is-revealed { opacity: 1; transform: none; }
   .session-grid { grid-template-columns: 1fr; gap: 70px; }
   .session-photo { width: 90%; }
   .session-photo img { aspect-ratio: .9; border-radius: 120px 120px 18px 18px; }
+  .session-prep { margin-top: 40px; padding: 22px 20px; }
+  .session-prep-list { grid-template-columns: 1fr; gap: 16px; }
   .image-caption { right: -9%; }
   .equipment-gallery { min-height: 390px; gap: 7px; }
   .roy { grid-template-columns: 1fr; padding-left: 16px; padding-right: 16px; }
