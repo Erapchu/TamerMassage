@@ -313,6 +313,8 @@ html[dir="rtl"] .quiz-back span { transform: scaleX(-1); }
 .quiz-result-why { max-width: 660px; margin: 20px 0 0; color: var(--muted); }
 .quiz-result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin-top: 30px; }
 .quiz-result-actions .button { min-height: 52px; padding: 0 24px; font-size: .88rem; }
+.quiz-result-book { border: 1px solid var(--line); color: var(--ink); background: transparent; }
+.quiz-result-book:hover { background: var(--paper); }
 .quiz-result-actions .quiz-restart, .quiz-result-actions .quiz-result-back { margin-top: 0; }
 html[lang="ar"] .quiz-progress-label, html[lang="ar"] .quiz-kicker { letter-spacing: normal; }
 html[lang="ar"] .quiz-question, html[lang="ar"] .quiz-result h3 { font-family: Tahoma, Arial, sans-serif; letter-spacing: normal; }
@@ -419,7 +421,7 @@ html[data-theme="dark"] .roy .eyebrow { color: var(--moss); }
 .contact-inner > p.contact-hours::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 4px rgba(216,230,164,.18); vertical-align: middle; }
 html[dir="rtl"] .contact-inner > p.contact-hours::before { margin-right: 0; margin-left: 8px; }
 html[lang="ar"] .contact-hours { letter-spacing: normal; }
-.booking-form { width: min(100%, 640px); margin: 0 0 26px; padding: 22px 24px; border: 1px solid rgba(255,255,255,.22); border-radius: 18px; background: rgba(255,255,255,.06); }
+.booking-form { width: min(100%, 640px); margin: 0 0 26px; padding: 22px 24px; border: 1px solid rgba(255,255,255,.22); border-radius: 18px; background: rgba(255,255,255,.06); transition: border-color .3s ease, box-shadow .3s ease; }
 .booking-form-title { margin: 0 0 16px; color: var(--lime); font-size: .68rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
 .booking-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .booking-field { display: grid; gap: 6px; color: rgba(255,255,255,.62); font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
@@ -438,6 +440,7 @@ html[lang="ar"] .contact-hours { letter-spacing: normal; }
 .booking-form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .booking-form-actions .button { min-height: 46px; }
 .booking-form-hint { margin: 12px 0 0; color: rgba(255,255,255,.72); font-size: .72rem; }
+.booking-form.is-prefilled { border-color: var(--lime); box-shadow: 0 0 0 3px rgba(216,230,164,.22); }
 .booking-days { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 4px; }
 .booking-day { flex: 0 0 auto; display: grid; gap: 2px; min-width: 66px; padding: 9px 12px; border: 1px solid rgba(255,255,255,.24); border-radius: 12px; background: rgba(255,255,255,.06); color: rgba(255,255,255,.82); font-family: inherit; font-size: .82rem; font-weight: 600; letter-spacing: normal; text-transform: none; text-align: center; cursor: pointer; transition: background .2s ease, border-color .2s ease, color .2s ease; }
 .booking-day[aria-pressed="true"] { border-color: var(--lime); background: var(--lime); color: var(--forest-deep); }

@@ -1120,6 +1120,7 @@ if (quizSection) {
   const quizFormatButtons = [...quizSection.querySelectorAll('[data-quiz-format]')];
   const quizBackButtons = [...quizSection.querySelectorAll('[data-quiz-back]')];
   const quizRestartButton = quizSection.querySelector('[data-quiz-restart]');
+  const quizApplyButton = quizSection.querySelector('[data-quiz-apply]');
   const quizBookLink = quizSection.querySelector('[data-quiz-book]');
   const quizResultName = quizSection.querySelector('[data-quiz-result-name]');
   const quizResultPrice = quizSection.querySelector('[data-quiz-result-price]');
@@ -1248,6 +1249,24 @@ if (quizSection) {
     quizFormat = null;
     [...quizZoneButtons, ...quizFormatButtons].forEach((button) => button.setAttribute('aria-pressed', 'false'));
     showQuizStep(1);
+  });
+
+  // Carries the recommendation into the booking form: preselects the service,
+  // scrolls the form into view and puts the cursor in the name field.
+  quizApplyButton?.addEventListener('click', () => {
+    const service = quizMatrix[quizZone]?.[quizFormat];
+    if (!service || !bookingForm) return;
+    if (bookingServiceSelect) {
+      const target = translate(service.name);
+      const match = [...bookingServiceSelect.options]
+        .find((option) => option.textContent.split(' — ')[0].trim() === target);
+      if (match) bookingServiceSelect.value = match.value;
+    }
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    bookingForm.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    bookingForm.querySelector('[name="name"]')?.focus({ preventScroll: true });
+    bookingForm.classList.add('is-prefilled');
+    window.setTimeout(() => bookingForm.classList.remove('is-prefilled'), 2400);
   });
 
   // Called from setLanguage() so a switch mid-quiz keeps the current step,
