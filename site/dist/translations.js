@@ -92,7 +92,7 @@ const translationRows = [
   ['Адрес', 'Address', 'العنوان'],
   ['Приморский район.', 'Primorsky district.', 'حي بريمورسكي.'],
   ['Комендантский проспект', 'Komendantsky Prospekt', 'شارع كومندانتسكي'],
-  ['Позвоните, чтобы записаться.', 'Call to book your session.', 'اتصل للحجز.'],
+  ['Напишите, чтобы записаться.', 'Write to book your session.', 'اكتب لحجز جلستك.'],
   ['Фрагмент сеанса', 'A moment from a session', 'لحظة من الجلسة'],
   ['RF-процедура на бедре', 'RF treatment on the thigh', 'جلسة RF على الفخذ'],
   ['HI-FEM-процедура на животе', 'HI-FEM treatment on the abdomen', 'جلسة HI-FEM على البطن'],
