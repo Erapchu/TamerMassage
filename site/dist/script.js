@@ -756,12 +756,12 @@ function drawGiftCertificate({ to, from, service, duration, sessions, total, pri
   ctx.font = `400 19px ${sans}`;
   ctx.fillText(translate('Санкт-Петербург'), mirror(112), 910);
 
-  // Small address line so the gift can be traced back to the site.
-  ctx.textAlign = 'center';
+  // Domain line so the gift can be traced back to the site.
+  ctx.textAlign = 'left';
   ctx.direction = 'ltr';
-  ctx.fillStyle = 'rgba(95, 109, 96, .7)';
-  ctx.font = `500 13px ${sans}`;
-  ctx.fillText('Tam.com.ru', W / 2, 936);
+  ctx.fillStyle = 'rgba(18, 61, 45, .8)';
+  ctx.font = `700 30px ${sans}`;
+  drawTracked(ctx, 'TAM.COM.RU', W / 2, 938, 3, 'center');
 
   // Wax-style seal, stamped over the rule.
   const sealX = mirror(W - 236);

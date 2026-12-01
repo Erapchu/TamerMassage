@@ -223,7 +223,7 @@ body.lightbox-open { overflow: hidden; }
 .gift-card::before, .gift-card::after { content: ""; position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%; background: var(--cream); transform: translateY(-50%); }
 .gift-card::before { left: -10px; }
 .gift-card::after { right: -10px; }
-.gift-card-kicker { color: var(--moss); font-size: .63rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+.gift-card-kicker { color: var(--moss-ink); font-size: .63rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
 .gift-card h3 { margin: 0; font-family: "Prata", Georgia, serif; font-size: 1.4rem; font-weight: 400; line-height: 1.2; }
 .gift-card p { margin: 0; color: var(--muted); font-size: .85rem; line-height: 1.5; }
 .gift-card-foot { display: grid; gap: 12px; margin-top: auto; padding-top: 22px; }
