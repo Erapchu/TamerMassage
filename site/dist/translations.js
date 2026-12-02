@@ -23,7 +23,7 @@ const translationRows = [
   ['Здравствуйте, меня зовут Тамер', 'Hello, my name is Tamer', 'مرحباً، اسمي تامر'],
   ['Не просто массаж —', 'More than a massage —', 'أكثر من مجرد تدليك،'],
   ['вдумчивая работа с вашим запросом.', 'thoughtful care for your needs.', 'عناية مدروسة باحتياجاتك.'],
-  ['Более 12 лет я помогаю людям справляться с болью и мышечным напряжением. Основам профессии я учился у немецкого профессора в Хургаде, а квалификацию подтвердил сертификатом Американского университета в Каире.', 'For over 12 years, I have helped people manage pain and muscle tension. I learned the foundations of my practice from a German professor in Hurghada and earned a certificate from the American University in Cairo.', 'منذ أكثر من 12 عاماً أساعد الناس على التعامل مع الألم والتوتر العضلي. تعلمت أساسيات المهنة على يد أستاذ ألماني في الغردقة، وحصلت على شهادة من الجامعة الأمريكية بالقاهرة.'],
+  ['Более 14 лет я помогаю людям справляться с болью и мышечным напряжением. Основам профессии я учился у немецкого профессора в Хургаде, а квалификацию подтвердил сертификатом Американского университета в Каире.', 'For over 14 years, I have helped people manage pain and muscle tension. I learned the foundations of my practice from a German professor in Hurghada and earned a certificate from the American University in Cairo.', 'منذ أكثر من 14 عاماً أساعد الناس على التعامل مع الألم والتوتر العضلي. تعلمت أساسيات المهنة على يد أستاذ ألماني في الغردقة، وحصلت على شهادة من الجامعة الأمريكية بالقاهرة.'],
   ['В работе использую массажные и мануальные техники. После сеанса даю понятные рекомендации: какие упражнения добавить в повседневную жизнь и как поддержать результат.', 'I use massage and manual techniques. After your session, I offer clear advice on exercises to include in everyday life and ways to maintain the results.', 'أستخدم تقنيات التدليك والعلاج اليدوي. وبعد الجلسة أقدم إرشادات واضحة حول التمارين التي يمكنك إضافتها إلى حياتك اليومية وكيفية الحفاظ على النتيجة.'],
   ['«Эффект массажа — естественная восстанавливающая сила организма, сила жизни»', '“The effect of massage is the body’s natural restorative power, the force of life.”', '«أثر التدليك هو قوة الجسم الطبيعية على التعافي، قوة الحياة»'],
   ['Гиппократ', 'Hippocrates', 'أبقراط'],
@@ -76,6 +76,11 @@ const translationRows = [
   ['Давление увеличивается постепенно — ровно настолько, насколько это комфортно.', 'Pressure increases gradually, always within your comfort level.', 'نزيد الضغط تدريجياً مع مراعاة مستوى راحتك دائماً.'],
   ['Закрепляем результат', 'Maintain the results', 'نحافظ على النتيجة'],
   ['После сеанса вы получаете рекомендации по воде, движению и упражнениям.', 'After the session, you receive advice on hydration, movement and exercises.', 'بعد الجلسة تحصل على إرشادات حول شرب الماء والحركة والتمارين.'],
+  ['Как подготовиться к сеансу', 'How to prepare for your session', 'كيف تستعد للجلستك'],
+  ['Приходите за 5 минут до начала — чтобы спокойно войти в ритм.', 'Arrive 5 minutes early so you can ease into the rhythm.', 'احضر قبل الموعد بخمس دقائق لتدخل في إيقاع هادئ.'],
+  ['Не ешьте плотно за час до сеанса — так телу легче расслабиться.', 'Avoid a heavy meal an hour before your session — it helps your body relax.', 'تجنّب الوجبات الثقيلة قبل الجلسة بساعة — فهذا يساعد جسمك على الاسترخاء.'],
+  ['Расскажите о боли, травмах и лекарствах — я подстрою технику.', 'Tell me about pain, injuries and medication — I will adapt the technique.', 'أخبرني عن الألم أو الإصابات أو الأدوية — وسأعدّل التقنية.'],
+  ['Оставьте телефон на беззвучном — этот час только для вас.', 'Put your phone on silent — this hour is just for you.', 'ضع هاتفك على الصامت — فهذه الساعة لك وحدك.'],
   ['Технологии', 'Technology', 'التقنيات'],
   ['Когда ручной работы недостаточно', 'When hands-on care needs support', 'عندما تحتاج العناية اليدوية إلى دعم'],
   ['дополняют массаж.', 'complement massage.', 'تكمّل التدليك.'],
@@ -87,12 +92,12 @@ const translationRows = [
   ['Запись и консультация', 'Booking & consultation', 'الحجز والاستشارة'],
   ['Давайте начнём', 'Let’s start', 'لنبدأ'],
   ['с вашего запроса.', 'with your needs.', 'باحتياجاتك.'],
-  ['Позвоните Тамеру: расскажите, что беспокоит, и он поможет выбрать подходящий формат и время.', 'Call Tamer: tell him what is bothering you and he will help you choose the right format and time.', 'اتصل بتامر: أخبره بما يزعجك وسيساعدك في اختيار الصيغة والوقت المناسبين.'],
+  ['Напишите Тамеру: расскажите, что беспокоит, и он поможет выбрать подходящий формат и время.', 'Write to Tamer: tell him what is bothering you and he will help you choose the right format and time.', 'راسل تامر: أخبره بما يزعجك وسيساعدك في اختيار الصيغة والوقت المناسبين.'],
   ['Как записаться', 'How to book', 'كيفية الحجز'],
   ['Адрес', 'Address', 'العنوان'],
   ['Приморский район.', 'Primorsky district.', 'حي بريمورسكي.'],
   ['Комендантский проспект', 'Komendantsky Prospekt', 'شارع كومندانتسكي'],
-  ['Позвоните, чтобы записаться.', 'Call to book your session.', 'اتصل للحجز.'],
+  ['Напишите, чтобы записаться.', 'Write to book your session.', 'اكتب لحجز جلستك.'],
   ['Фрагмент сеанса', 'A moment from a session', 'لحظة من الجلسة'],
   ['RF-процедура на бедре', 'RF treatment on the thigh', 'جلسة RF على الفخذ'],
   ['HI-FEM-процедура на животе', 'HI-FEM treatment on the abdomen', 'جلسة HI-FEM على البطن'],
@@ -150,9 +155,34 @@ const translationRows = [
   ['Скачать PNG', 'Download PNG', 'تحميل PNG'],
   ['Отправить', 'Share', 'مشاركة'],
   ['Готовый подарочный сертификат', 'Ready gift certificate', 'شهادة هدية جاهزة'],
-  ['На телефоне нажмите на картинку и удерживайте — затем «Сохранить изображение».', 'On a phone, press and hold the image, then choose “Save image”.', 'على الهاتف، اضغط على الصورة مع الاستمرار ثم اختر «حفظ الصورة».'],
+  ['Нажмите на картинку, чтобы открыть её и сохранить.', 'Tap the image to open it and save it.', 'اضغط على الصورة لفتحها وحفظها.'],
+  ['Сертификат скопирован — вставьте его в чат или письмо.', 'Certificate copied — paste it into a chat or an email.', 'تم نسخ الشهادة — الصقها في محادثة أو بريد إلكتروني.'],
+  ['Сертификат скачивается. Если файл не появился, откройте картинку и сохраните её.', 'The certificate is downloading. If the file did not appear, open the image and save it.', 'جارٍ تنزيل الشهادة. إذا لم يظهر الملف، افتح الصورة واحفظها.'],
+  ['Ваш сертификат', 'Your certificate', 'شهادتك'],
+  ['На телефоне удерживайте картинку, на компьютере — правая кнопка и «Сохранить изображение».', 'On a phone, press and hold the image; on a computer, right-click and choose “Save image”.', 'على الهاتف اضغط على الصورة مع الاستمرار، وعلى الحاسوب انقر بالزر الأيمن واختر «حفظ الصورة».'],
+  ['Закрыть', 'Close', 'إغلاق'],
+  ['Открыть сертификат крупным планом', 'Open the certificate full screen', 'افتح الشهادة بحجم أكبر'],
+  ['Подарочный сертификат на массаж от Тамера', 'Gift certificate for a massage from Tamer', 'شهادة هدية لجلسة مساج من تامر'],
+  ['Чтобы активировать сертификат, отправьте его копию Тамеру, оплатите и получите чек.', 'To activate the certificate, send a copy to Tamer, pay, and receive your receipt.', 'لتفعيل الشهادة، أرسل نسخة منها إلى تامر، ثم ادفع واحصل على الإيصال.'],
   ['На сеанс массажа', 'For a massage session', 'لجلسة تدليك'],
   ['Действует 3 месяца', 'Valid for 3 months', 'صالحة لمدة 3 أشهر'],
+  ['Как воспользоваться сертификатом', 'How to use your certificate', 'كيف تستخدم شهادة الهدية'],
+  ['Выберите сеанс и удобное время.', 'Choose a session and a convenient time.', 'اختر الجلسة والوقت المناسب.'],
+  ['Напишите Тамеру в Telegram или позвоните.', 'Message Tamer on Telegram or call.', 'راسل تامر عبر تيليجرام أو اتصل به.'],
+  ['Покажите сертификат перед сеансом — с телефона или в распечатанном виде.', 'Show the certificate before your session — on your phone or printed.', 'أظهر الشهادة قبل الجلسة — من الهاتف أو مطبوعة.'],
+  ['Заявка на сеанс', 'Booking request', 'طلب حجز'],
+  ['Ваше имя', 'Your name', 'اسمك'],
+  ['Как к вам обращаться', 'What should we call you?', 'كيف نناديك؟'],
+  ['Услуга', 'Service', 'الخدمة'],
+  ['Выберите день', 'Choose a day', 'اختر اليوم'],
+  ['Время', 'Time', 'الوقت'],
+  ['Сначала выберите день', 'Choose a day first', 'اختر اليوم أولاً'],
+  ['На этот день окон нет', 'No slots left on this day', 'لا توجد مواعيد متاحة في هذا اليوم'],
+  ['Комментарий', 'Comment', 'ملاحظة'],
+  ['Что беспокоит или пожелания', 'What bothers you, or any requests', 'ما الذي يزعجك أو أي طلبات'],
+  ['Отправить в WhatsApp', 'Send via WhatsApp', 'أرسل عبر واتساب'],
+  ['Откроется мессенджер с готовым сообщением — останется только отправить. Время подтвердим в переписке.', 'A messenger will open with a ready-to-send message — just press send. We will confirm the time in chat.', 'سيفتح تطبيق المراسلة برسالة جاهزة — كل ما عليك فعله هو الإرسال. سنؤكد الوقت في المحادثة.'],
+  ['Пн–Пт и Вс 12:00–22:00 · сб — выходной', 'Mon–Fri & Sun 12:00–22:00 · Sat closed', 'الاثنين–الجمعة والأحد \u206612:00–22:00\u2069 · السبت مغلق'],
   ['Санкт-Петербург', 'St Petersburg', 'سانت بطرسبرغ'],
   ['о движении', 'for movement', 'بالحركة'],
   ['Индивидуальная работа с телом', 'Bodywork tailored to you', 'عناية بالجسم تناسبك'],
@@ -174,7 +204,7 @@ const translationRows = [
   ['Овчарка Рой в лесу', 'Roy the shepherd dog in the woods', 'روي، كلب الراعي، في الغابة'],
   ['Тамер и его собака Рой', 'Tamer and his dog Roy', 'تامر وكلبه روي'],
   ['Тамер — массаж и работа с телом', 'Tamer — massage & bodywork', 'تامر — التدليك والعناية بالجسم'],
-  ['Массаж у Тамера — сертифицированного мастера с опытом более 12 лет. Индивидуальная работа с телом и аппаратные процедуры.', 'Massage with Tamer, a certified therapist with over 12 years of experience. Personalised bodywork and device treatments.', 'تدليك مع تامر، أخصائي معتمد بخبرة تزيد عن 12 عاماً. عناية فردية بالجسم وجلسات بالأجهزة.'],
+  ['Массаж у Тамера — сертифицированного мастера с опытом более 14 лет. Индивидуальная работа с телом и аппаратные процедуры.', 'Massage with Tamer, a certified therapist with over 14 years of experience. Personalised bodywork and device treatments.', 'تدليك مع تامر، أخصائي معتمد بخبرة تزيد عن 14 عاماً. عناية فردية بالجسم وجلسات بالأجهزة.'],
   ['Подбор формата', 'Find your format', 'اختر صيغتك'],
   ['Две минуты — и понятно', 'Two minutes to clarity', 'دقيقتان ووضوح'],
   ['Не знаете,', 'Not sure', 'لا تعرف'],
@@ -204,6 +234,7 @@ const translationRows = [
   ['Всё лучшее в одном сеансе', 'The best of everything in one session', 'أفضل ما لدينا في جلسة واحدة'],
   ['Назад', 'Back', 'رجوع'],
   ['Записаться в Telegram', 'Book on Telegram', 'احجز عبر تيليجرام'],
+  ['Заполнить заявку', 'Fill in the request', 'املأ نموذج الطلب'],
   ['Пройти заново', 'Start over', 'ابدأ من جديد'],
   ['Шея и плечи любят постепенность: сначала мягко снимаем поверхностное напряжение, затем работаем глубже — без резких движений.', 'Neck and shoulders respond best to a gradual approach: first we ease the surface tension, then work deeper without sudden movements.', 'الرقبة والكتفان تحتاجان إلى التدرّج: نبدأ بتخفيف التوتر السطحي بلطف، ثم نعمل بعمق أكبر دون حركات مفاجئة.'],
   ['Спине нужен полный сеанс: прогреваем мышцы, прорабатываем вдоль позвоночника и закрепляем результат спокойным дыханием.', 'Your back needs a full session: we warm the muscles, work along the spine and settle the result with calm breathing.', 'الظهر يحتاج إلى جلسة كاملة: ندفّئ العضلات، ونعمل على طول العمود الفقري، ونثبّت النتيجة بتنفّس هادئ.'],
@@ -232,6 +263,10 @@ const translationRows = [
   ['Беременность — только после согласования с врачом', 'Pregnancy — only after consulting your doctor', 'الحمل — فقط بعد استشارة الطبيب'],
   ['Это не медицинская консультация. При сомнениях сначала обратитесь к своему врачу — а Тамер подскажет, когда можно вернуться к массажу.', 'This is not medical advice. If you are unsure, see your doctor first — Tamer will tell you when you can return to massage.', 'هذه ليست استشارة طبية. عند الشك، راجع طبيبك أولاً، وسيخبرك تامر متى يمكنك العودة إلى التدليك.'],
   ['Задать вопрос в Telegram', 'Ask a question on Telegram', 'اطرح سؤالاً عبر تيليجرام'],
+  ['Как воспользоваться сертификатом?', 'How do I use the certificate?', 'كيف أستخدم شهادة الهدية؟'],
+  ['Выберите подходящий сеанс, напишите Тамеру в Telegram или позвоните — он подскажет свободное время. Перед визитом покажите сертификат с телефона или в распечатанном виде. Сертификат действует 3 месяца с даты оформления.', 'Choose the session you would like, message Tamer on Telegram or call — he will suggest a free time. Before your visit, show the certificate on your phone or printed. The certificate is valid for 3 months from the date it was issued.', 'اختر الجلسة التي تريدها، وراسل تامر عبر تيليجرام أو اتصل به — وسيقترح لك وقتاً متاحاً. قبل الزيارة، أظهر الشهادة من هاتفك أو مطبوعة. الشهادة صالحة لمدة 3 أشهر من تاريخ إصدارها.'],
+  ['Что если нужно перенести или отменить запись?', 'What if I need to reschedule or cancel?', 'ماذا لو احتجت إلى تأجيل الموعد أو إلغائه؟'],
+  ['Просто напишите или позвоните минимум за 24 часа до сеанса — перенесём на удобное время без вопросов. Если отменить нужно в день визита, предупредите как можно раньше: это поможет сохранить окно для другого клиента.', 'Just message or call at least 24 hours before your session and we will move it to a convenient time, no questions asked. If you need to cancel on the day of your visit, let us know as early as possible so the slot can be offered to someone else.', 'فقط راسلنا أو اتصل بنا قبل 24 ساعة على الأقل من الجلسة، وسننقلها إلى وقت يناسبك دون أي أسئلة. إذا احتجت إلى الإلغاء في يوم الزيارة، فأخبرنا في أقرب وقت ممكن حتى نتيح الموعد لشخص آخر.'],
 ];
 
 const translations = new Map(translationRows.map((row) => [row[0], row]));
@@ -251,7 +286,7 @@ while (walker.nextNode()) {
   }
 }
 const translatedAttributes = [];
-document.querySelectorAll('[aria-label], img[alt], meta[name="description"], input[placeholder]').forEach((element) => {
+document.querySelectorAll('[aria-label], img[alt], meta[name="description"], input[placeholder], textarea[placeholder]').forEach((element) => {
   ['aria-label', 'alt', 'content', 'placeholder'].forEach((attribute) => {
     if (element.hasAttribute(attribute)) translatedAttributes.push({ element, attribute, source: element.getAttribute(attribute) });
   });
@@ -298,6 +333,8 @@ function setLanguage(language) {
   window.updateServiceLinks?.();
   window.refreshQuiz?.();
   window.refreshGiftForm?.();
+  window.refreshGiftStatus?.();
+  window.refreshBookingForm?.();
   window.fixPriceSpacing?.();
   try { localStorage.setItem('tamer-language', currentLanguage); } catch { /* Storage may be disabled. */ }
   try {

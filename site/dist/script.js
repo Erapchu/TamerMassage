@@ -756,12 +756,12 @@ function drawGiftCertificate({ to, from, service, duration, sessions, total, pri
   ctx.font = `400 19px ${sans}`;
   ctx.fillText(translate('Санкт-Петербург'), mirror(112), 910);
 
-  // Small address line so the gift can be traced back to the site.
-  ctx.textAlign = 'center';
+  // Domain line so the gift can be traced back to the site.
+  ctx.textAlign = 'left';
   ctx.direction = 'ltr';
-  ctx.fillStyle = 'rgba(95, 109, 96, .7)';
-  ctx.font = `500 13px ${sans}`;
-  ctx.fillText('tamelmawardy.github.io/TamerMassage', W / 2, 936);
+  ctx.fillStyle = 'rgba(18, 61, 45, .8)';
+  ctx.font = `700 30px ${sans}`;
+  drawTracked(ctx, 'TAM.COM.RU', W / 2, 938, 3, 'center');
 
   // Wax-style seal, stamped over the rule.
   const sealX = mirror(W - 236);
@@ -785,7 +785,7 @@ function drawGiftCertificate({ to, from, service, duration, sessions, total, pri
   ctx.textAlign = 'center';
   ctx.fillStyle = forest;
   ctx.font = '400 44px "Prata", Georgia, serif';
-  ctx.fillText('12+', sealX, sealY + 3);
+  ctx.fillText('14+', sealX, sealY + 3);
   ctx.fillStyle = muted;
   ctx.font = `600 13px ${sans}`;
   ctx.direction = rtl ? 'rtl' : 'ltr';
@@ -799,8 +799,52 @@ if (giftCertificateForm) {
   const giftImage = giftResult?.querySelector('[data-gift-image]');
   const giftDownload = giftResult?.querySelector('[data-gift-download]');
   const giftShare = giftResult?.querySelector('[data-gift-share]');
+  const giftStatus = giftResult?.querySelector('[data-gift-status]');
   let giftFile = null;
   let giftUrl = null;
+  let giftHref = '';
+  let giftStatusKey = '';
+
+  const setGiftStatus = (key) => {
+    giftStatusKey = key;
+    if (!giftStatus) return;
+    giftStatus.textContent = key ? translate(key) : '';
+    giftStatus.hidden = !key;
+  };
+
+  const certificateViewer = document.querySelector('[data-certificate-viewer]');
+  const certificateViewerImage = certificateViewer?.querySelector('[data-certificate-viewer-image]');
+  const certificateViewerDownload = certificateViewer?.querySelector('[data-certificate-viewer-download]');
+  const certificateViewerClose = certificateViewer?.querySelector('[data-certificate-viewer-close]');
+  let certificateViewerOpener = null;
+
+  const openCertificateViewer = (opener) => {
+    if (!certificateViewer || !giftImage?.src) return;
+    certificateViewerOpener = opener || giftDownload || giftImage;
+    if (certificateViewerImage) certificateViewerImage.src = giftImage.src;
+    if (certificateViewerDownload && giftHref) certificateViewerDownload.href = giftHref;
+    certificateViewer.hidden = false;
+    document.body.classList.add('certificate-viewer-open');
+    certificateViewerClose?.focus({ preventScroll: true });
+  };
+
+  const closeCertificateViewer = () => {
+    if (!certificateViewer || certificateViewer.hidden) return;
+    certificateViewer.hidden = true;
+    document.body.classList.remove('certificate-viewer-open');
+    certificateViewerImage?.removeAttribute('src');
+    certificateViewerOpener?.focus?.({ preventScroll: true });
+  };
+
+  certificateViewerClose?.addEventListener('click', closeCertificateViewer);
+  certificateViewer?.addEventListener('click', (event) => {
+    if (event.target === certificateViewer) closeCertificateViewer();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && certificateViewer && !certificateViewer.hidden) closeCertificateViewer();
+  });
+
+  const isInAppBrowser = () => /Telegram|Instagram|FBAN|FBAV|FB_IAB|Line\/|VKAndroid|OKApp|Snapchat|;\s*wv\)/i.test(navigator.userAgent);
 
   // Warm the two faces used on the certificate so the canvas never falls back
   // to Arial when someone fills the form a second after landing.
@@ -812,7 +856,9 @@ if (giftCertificateForm) {
   const resetGiftFile = () => {
     if (giftUrl) URL.revokeObjectURL(giftUrl);
     giftUrl = null;
+    giftHref = '';
     giftFile = null;
+    setGiftStatus('');
     if (giftDownload) giftDownload.hidden = true;
     if (giftShare) giftShare.hidden = true;
   };
@@ -850,27 +896,86 @@ if (giftCertificateForm) {
       });
     }
 
-    canvas.toBlob((blob) => {
-      if (!blob) return;
-      giftFile = new File([blob], 'tamer-gift-certificate.png', { type: 'image/png' });
-      giftUrl = URL.createObjectURL(blob);
+    const finalizeGiftFile = (blob) => {
+      if (blob) {
+        giftFile = new File([blob], 'tamer-gift-certificate.png', { type: 'image/png' });
+        giftUrl = URL.createObjectURL(blob);
+      }
+      // Some WebViews fail to produce a blob; the data URL still works for a
+      // direct download and for the full-screen viewer.
+      giftHref = giftUrl || canvas.toDataURL('image/png');
       if (giftDownload) {
-        giftDownload.href = giftUrl;
+        giftDownload.href = giftHref;
         giftDownload.hidden = false;
       }
-      if (giftShare && navigator.canShare) {
-        try {
-          if (navigator.canShare({ files: [giftFile] })) giftShare.hidden = false;
-        } catch { /* Sharing stays hidden. */ }
-      }
-    }, 'image/png');
+      // The share button is always offered when a file is available; the click
+      // handler falls back to copying the image or opening it.
+      if (giftShare) giftShare.hidden = !giftFile;
+    };
+    if (canvas.toBlob) canvas.toBlob(finalizeGiftFile, 'image/png');
+    else finalizeGiftFile(null);
   });
 
   giftShare?.addEventListener('click', async () => {
     if (!giftFile) return;
+    setGiftStatus('');
+    const title = translate('Подарочный сертификат');
+    const text = translate('Подарочный сертификат на массаж от Тамера');
+    let canShareFiles = false;
     try {
-      await navigator.share({ files: [giftFile], title: translate('Подарочный сертификат') });
-    } catch { /* The visitor cancelled or the share sheet failed. */ }
+      canShareFiles = Boolean(navigator.canShare?.({ files: [giftFile] }));
+    } catch { /* Some browsers throw for files they cannot share. */ }
+    if (canShareFiles) {
+      try {
+        await navigator.share({ files: [giftFile], title, text });
+        return;
+      } catch (error) {
+        if (error?.name === 'AbortError') return;
+      }
+    }
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text, url: 'https://tamelmawardy.github.io/TamerMassage/#gift' });
+        return;
+      } catch (error) {
+        if (error?.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard?.write && window.ClipboardItem) {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': giftFile })]);
+        setGiftStatus('Сертификат скопирован — вставьте его в чат или письмо.');
+        return;
+      } catch { /* Clipboard access may be blocked. */ }
+    }
+    openCertificateViewer(giftShare);
+  });
+
+  // In-app browsers (Telegram, Instagram, Android WebView) and touch devices
+  // ignore the download attribute, so the certificate is shown in a full-screen
+  // viewer where it can be saved with a long press. Desktop keeps the direct
+  // download, with a status line in case the browser blocks it.
+  giftDownload?.addEventListener('click', (event) => {
+    if (!giftHref) {
+      event.preventDefault();
+      return;
+    }
+    const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const framed = window.self !== window.top;
+    const canDownload = 'download' in HTMLAnchorElement.prototype;
+    if (!isInAppBrowser() && !isIOS && !framed && canDownload) {
+      setGiftStatus('Сертификат скачивается. Если файл не появился, откройте картинку и сохраните её.');
+      return;
+    }
+    event.preventDefault();
+    openCertificateViewer(giftDownload);
+  });
+
+  giftImage?.addEventListener('click', () => openCertificateViewer(giftImage));
+  giftImage?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    openCertificateViewer(giftImage);
   });
 
   giftServiceSelect?.addEventListener('change', updateGiftTotal);
@@ -887,6 +992,209 @@ if (giftCertificateForm) {
 
   buildGiftServices();
   window.refreshGiftForm = buildGiftServices;
+  window.refreshGiftStatus = () => { if (giftStatusKey) setGiftStatus(giftStatusKey); };
+}
+
+// Booking request: builds a ready-to-send message in the visitor's language and
+// opens it in Telegram or WhatsApp. No backend and no stored data.
+const bookingForm = document.querySelector('[data-booking-form]');
+const bookingServiceSelect = document.querySelector('[data-booking-service]');
+const bookingDays = document.querySelector('[data-booking-days]');
+const bookingTimes = document.querySelector('[data-booking-times]');
+const bookingDateInput = document.querySelector('[data-booking-date]');
+const bookingTimeInput = document.querySelector('[data-booking-time]');
+
+// Tamer's slot rules: two-hour steps, a short Friday and a late Sunday.
+function bookingHoursFor(date) {
+  const day = date.getDay();
+  if (day === 6) return [];
+  if (day === 5) return ['12:00', '14:00', '16:00'];
+  if (day === 0) return ['16:00', '18:00', '20:00', '22:00'];
+  return ['12:00', '14:00', '16:00', '18:00', '20:00', '22:00'];
+}
+
+// Today only keeps slots that are still ahead; other days show every slot.
+function bookingSlotsFor(date) {
+  const now = new Date();
+  const hours = bookingHoursFor(date);
+  if (date.toDateString() !== now.toDateString()) return hours;
+  return hours.filter((slot) => {
+    const [hour, minute] = slot.split(':').map(Number);
+    const start = new Date(date);
+    start.setHours(hour, minute, 0, 0);
+    return start.getTime() > now.getTime();
+  });
+}
+
+function bookingLocale() {
+  const language = document.documentElement.lang || 'ru';
+  if (language === 'en') return 'en-GB';
+  if (language === 'ar') return 'ar-u-nu-latn';
+  return 'ru-RU';
+}
+
+// The next week of open days, skipping Saturday and today's past slots.
+function bookingOpenDays(count) {
+  const days = [];
+  const cursor = new Date();
+  cursor.setHours(0, 0, 0, 0);
+  for (let step = 0; step < 21 && days.length < count; step += 1) {
+    if (bookingSlotsFor(cursor).length) days.push(new Date(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return days;
+}
+
+function renderBookingTimes(dateValue, timeValue) {
+  if (!bookingTimes) return;
+  const hint = document.createElement('span');
+  hint.className = 'booking-times-hint';
+  if (!dateValue) {
+    hint.textContent = translate('Сначала выберите день');
+    bookingTimes.replaceChildren(hint);
+    return;
+  }
+  const slots = bookingSlotsFor(parseInputDate(dateValue));
+  if (!slots.length) {
+    hint.textContent = translate('На этот день окон нет');
+    bookingTimes.replaceChildren(hint);
+    return;
+  }
+  bookingTimes.replaceChildren(...slots.map((slot) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'booking-time';
+    button.dataset.slotTime = slot;
+    button.setAttribute('aria-pressed', String(slot === timeValue));
+    button.textContent = slot;
+    return button;
+  }));
+}
+
+function buildBookingDays() {
+  if (!bookingDays) return;
+  const locale = bookingLocale();
+  const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+  const dateFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
+  const days = bookingOpenDays(7);
+  const previousDate = bookingDateInput?.value || '';
+  const stillOpen = days.some((day) => toDateInputValue(day) === previousDate);
+  if (bookingDateInput) bookingDateInput.value = stillOpen ? previousDate : '';
+  if (bookingTimeInput && !stillOpen) bookingTimeInput.value = '';
+
+  bookingDays.replaceChildren(...days.map((day) => {
+    const value = toDateInputValue(day);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'booking-day';
+    button.dataset.slotDate = value;
+    button.setAttribute('aria-pressed', String(value === bookingDateInput?.value));
+    const weekday = document.createElement('span');
+    weekday.className = 'booking-day-weekday';
+    weekday.textContent = weekdayFormat.format(day).replace(/\.$/, '');
+    const label = document.createElement('span');
+    label.className = 'booking-day-date';
+    label.textContent = dateFormat.format(day);
+    button.append(weekday, label);
+    return button;
+  }));
+
+  renderBookingTimes(bookingDateInput?.value || '', bookingTimeInput?.value || '');
+}
+
+const bookingMessages = {
+  ru: ({ name, service, date, time, comment }) => {
+    const lines = ['Здравствуйте, Тамер! Хочу записаться на сеанс.'];
+    if (name) lines.push(`Имя: ${name}`);
+    if (service) lines.push(`Услуга: ${service}`);
+    if (date) lines.push(`Дата: ${date}`);
+    if (time) lines.push(`Время: ${time}`);
+    if (comment) lines.push(`Комментарий: ${comment}`);
+    return lines.join('\n');
+  },
+  en: ({ name, service, date, time, comment }) => {
+    const lines = ['Hello, Tamer! I would like to book a session.'];
+    if (name) lines.push(`Name: ${name}`);
+    if (service) lines.push(`Service: ${service}`);
+    if (date) lines.push(`Date: ${date}`);
+    if (time) lines.push(`Time: ${time}`);
+    if (comment) lines.push(`Comment: ${comment}`);
+    return lines.join('\n');
+  },
+  ar: ({ name, service, date, time, comment }) => {
+    const lines = ['مرحباً تامر! أرغب في حجز جلسة.'];
+    if (name) lines.push(`الاسم: ${name}`);
+    if (service) lines.push(`الخدمة: ${service}`);
+    if (date) lines.push(`التاريخ: ${date}`);
+    if (time) lines.push(`الوقت: ${time}`);
+    if (comment) lines.push(`ملاحظة: ${comment}`);
+    return lines.join('\n');
+  }
+};
+
+function buildBookingServices() {
+  if (!bookingServiceSelect) return;
+  const previous = bookingServiceSelect.selectedIndex;
+  const services = giftServices();
+  bookingServiceSelect.replaceChildren(...services.map((service, index) => {
+    const option = document.createElement('option');
+    option.value = String(index);
+    option.textContent = service.priceText ? `${service.name} — ${service.priceText}` : service.name;
+    return option;
+  }));
+  bookingServiceSelect.selectedIndex = Math.max(0, Math.min(previous, services.length - 1));
+}
+
+bookingDays?.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-slot-date]');
+  if (!button) return;
+  if (bookingDateInput) bookingDateInput.value = button.dataset.slotDate;
+  if (bookingTimeInput) bookingTimeInput.value = '';
+  bookingDays.querySelectorAll('[data-slot-date]').forEach((dayButton) => {
+    dayButton.setAttribute('aria-pressed', String(dayButton === button));
+  });
+  renderBookingTimes(button.dataset.slotDate, '');
+});
+
+bookingTimes?.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-slot-time]');
+  if (!button) return;
+  if (bookingTimeInput) bookingTimeInput.value = button.dataset.slotTime;
+  bookingTimes.querySelectorAll('[data-slot-time]').forEach((timeButton) => {
+    timeButton.setAttribute('aria-pressed', String(timeButton === button));
+  });
+});
+
+if (bookingForm) {
+  bookingForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const data = new FormData(bookingForm);
+    const name = String(data.get('name') || '').trim().slice(0, 60);
+    if (!name) {
+      bookingForm.querySelector('[name="name"]')?.focus();
+      return;
+    }
+    const service = bookingServiceSelect?.selectedOptions?.[0]?.textContent.trim() || '';
+    const dateValue = String(data.get('date') || '');
+    const date = dateValue ? formatCertificateDate(parseInputDate(dateValue)) : '';
+    const time = String(data.get('time') || '').trim();
+    const comment = String(data.get('comment') || '').trim().slice(0, 300);
+    const language = document.documentElement.lang || 'ru';
+    const build = bookingMessages[language] || bookingMessages.ru;
+    const text = build({ name, service, date, time, comment });
+    const channel = event.submitter?.dataset.bookingSend || 'telegram';
+    const url = channel === 'whatsapp'
+      ? `https://wa.me/79818554031?text=${encodeURIComponent(text)}`
+      : `https://t.me/Tamelmawardy?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank', 'noopener');
+  });
+
+  buildBookingServices();
+  buildBookingDays();
+  window.refreshBookingForm = () => {
+    buildBookingServices();
+    buildBookingDays();
+  };
 }
 
 // Keep thousands groups together in right-to-left layouts: with a regular
@@ -918,6 +1226,7 @@ if (quizSection) {
   const quizFormatButtons = [...quizSection.querySelectorAll('[data-quiz-format]')];
   const quizBackButtons = [...quizSection.querySelectorAll('[data-quiz-back]')];
   const quizRestartButton = quizSection.querySelector('[data-quiz-restart]');
+  const quizApplyButton = quizSection.querySelector('[data-quiz-apply]');
   const quizBookLink = quizSection.querySelector('[data-quiz-book]');
   const quizResultName = quizSection.querySelector('[data-quiz-result-name]');
   const quizResultPrice = quizSection.querySelector('[data-quiz-result-price]');
@@ -1046,6 +1355,24 @@ if (quizSection) {
     quizFormat = null;
     [...quizZoneButtons, ...quizFormatButtons].forEach((button) => button.setAttribute('aria-pressed', 'false'));
     showQuizStep(1);
+  });
+
+  // Carries the recommendation into the booking form: preselects the service,
+  // scrolls the form into view and puts the cursor in the name field.
+  quizApplyButton?.addEventListener('click', () => {
+    const service = quizMatrix[quizZone]?.[quizFormat];
+    if (!service || !bookingForm) return;
+    if (bookingServiceSelect) {
+      const target = translate(service.name);
+      const match = [...bookingServiceSelect.options]
+        .find((option) => option.textContent.split(' — ')[0].trim() === target);
+      if (match) bookingServiceSelect.value = match.value;
+    }
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    bookingForm.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    bookingForm.querySelector('[name="name"]')?.focus({ preventScroll: true });
+    bookingForm.classList.add('is-prefilled');
+    window.setTimeout(() => bookingForm.classList.remove('is-prefilled'), 2400);
   });
 
   // Called from setLanguage() so a switch mid-quiz keeps the current step,
