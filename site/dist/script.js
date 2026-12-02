@@ -960,10 +960,10 @@ if (giftCertificateForm) {
       event.preventDefault();
       return;
     }
-    const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches;
+    const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const framed = window.self !== window.top;
     const canDownload = 'download' in HTMLAnchorElement.prototype;
-    if (canDownload && !isInAppBrowser() && !coarsePointer && !framed) {
+    if (!isInAppBrowser() && !isIOS && !framed && canDownload) {
       setGiftStatus('Сертификат скачивается. Если файл не появился, откройте картинку и сохраните её.');
       return;
     }
