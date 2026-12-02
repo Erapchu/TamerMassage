@@ -155,7 +155,11 @@ const translationRows = [
   ['Скачать PNG', 'Download PNG', 'تحميل PNG'],
   ['Отправить', 'Share', 'مشاركة'],
   ['Готовый подарочный сертификат', 'Ready gift certificate', 'شهادة هدية جاهزة'],
-  ['На телефоне нажмите на картинку и удерживайте — затем «Сохранить изображение».', 'On a phone, press and hold the image, then choose “Save image”.', 'على الهاتف، اضغط على الصورة مع الاستمرار ثم اختر «حفظ الصورة».'],
+  ['Если файл не сохранился, нажмите на картинку и удерживайте — затем «Сохранить изображение».', 'If the file did not save, press and hold the image, then choose “Save image”.', 'إذا لم يُحفظ الملف، اضغط على الصورة مع الاستمرار ثم اختر «حفظ الصورة».'],
+  ['Сертификат скопирован — вставьте его в чат или письмо.', 'Certificate copied — paste it into a chat or an email.', 'تم نسخ الشهادة — الصقها في محادثة أو بريد إلكتروني.'],
+  ['Откройте картинку и удерживайте её, чтобы сохранить или отправить.', 'Open the image and press and hold it to save or share.', 'افتح الصورة واضغط عليها مع الاستمرار لحفظها أو مشاركتها.'],
+  ['Картинка открыта. Нажмите на неё и удерживайте, затем «Сохранить изображение».', 'The image is open. Press and hold it, then choose “Save image”.', 'تم فتح الصورة. اضغط عليها مع الاستمرار ثم اختر «حفظ الصورة».'],
+  ['Подарочный сертификат на массаж от Тамера', 'Gift certificate for a massage from Tamer', 'شهادة هدية لجلسة مساج من تامر'],
   ['Чтобы активировать сертификат, отправьте его копию Тамеру, оплатите и получите чек.', 'To activate the certificate, send a copy to Tamer, pay, and receive your receipt.', 'لتفعيل الشهادة، أرسل نسخة منها إلى تامر، ثم ادفع واحصل على الإيصال.'],
   ['На сеанс массажа', 'For a massage session', 'لجلسة تدليك'],
   ['Действует 3 месяца', 'Valid for 3 months', 'صالحة لمدة 3 أشهر'],
@@ -326,6 +330,7 @@ function setLanguage(language) {
   window.updateServiceLinks?.();
   window.refreshQuiz?.();
   window.refreshGiftForm?.();
+  window.refreshGiftStatus?.();
   window.refreshBookingForm?.();
   window.fixPriceSpacing?.();
   try { localStorage.setItem('tamer-language', currentLanguage); } catch { /* Storage may be disabled. */ }

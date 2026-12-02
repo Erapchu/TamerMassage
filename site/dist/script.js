@@ -799,8 +799,17 @@ if (giftCertificateForm) {
   const giftImage = giftResult?.querySelector('[data-gift-image]');
   const giftDownload = giftResult?.querySelector('[data-gift-download]');
   const giftShare = giftResult?.querySelector('[data-gift-share]');
+  const giftStatus = giftResult?.querySelector('[data-gift-status]');
   let giftFile = null;
   let giftUrl = null;
+  let giftStatusKey = '';
+
+  const setGiftStatus = (key) => {
+    giftStatusKey = key;
+    if (!giftStatus) return;
+    giftStatus.textContent = key ? translate(key) : '';
+    giftStatus.hidden = !key;
+  };
 
   // Warm the two faces used on the certificate so the canvas never falls back
   // to Arial when someone fills the form a second after landing.
@@ -813,6 +822,7 @@ if (giftCertificateForm) {
     if (giftUrl) URL.revokeObjectURL(giftUrl);
     giftUrl = null;
     giftFile = null;
+    setGiftStatus('');
     if (giftDownload) giftDownload.hidden = true;
     if (giftShare) giftShare.hidden = true;
   };
@@ -858,19 +868,64 @@ if (giftCertificateForm) {
         giftDownload.href = giftUrl;
         giftDownload.hidden = false;
       }
-      if (giftShare && navigator.canShare) {
-        try {
-          if (navigator.canShare({ files: [giftFile] })) giftShare.hidden = false;
-        } catch { /* Sharing stays hidden. */ }
-      }
+      // The share button is always offered; the click handler falls back to
+      // copying the image or opening it when the Web Share API is absent.
+      if (giftShare) giftShare.hidden = false;
     }, 'image/png');
   });
 
   giftShare?.addEventListener('click', async () => {
     if (!giftFile) return;
+    setGiftStatus('');
+    const title = translate('Подарочный сертификат');
+    const text = translate('Подарочный сертификат на массаж от Тамера');
+    let canShareFiles = false;
     try {
-      await navigator.share({ files: [giftFile], title: translate('Подарочный сертификат') });
-    } catch { /* The visitor cancelled or the share sheet failed. */ }
+      canShareFiles = Boolean(navigator.canShare?.({ files: [giftFile] }));
+    } catch { /* Some browsers throw for files they cannot share. */ }
+    if (canShareFiles) {
+      try {
+        await navigator.share({ files: [giftFile], title, text });
+        return;
+      } catch (error) {
+        if (error?.name === 'AbortError') return;
+      }
+    }
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text, url: 'https://tamelmawardy.github.io/TamerMassage/#gift' });
+        return;
+      } catch (error) {
+        if (error?.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard?.write && window.ClipboardItem) {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': giftFile })]);
+        setGiftStatus('Сертификат скопирован — вставьте его в чат или письмо.');
+        return;
+      } catch { /* Clipboard access may be blocked. */ }
+    }
+    if (giftUrl) window.open(giftUrl, '_blank');
+    setGiftStatus('Откройте картинку и удерживайте её, чтобы сохранить или отправить.');
+  });
+
+  // In-app browsers (Telegram, Instagram, Android WebView) often ignore the
+  // download attribute. There the image is opened directly so it can be saved
+  // with a long press.
+  giftDownload?.addEventListener('click', (event) => {
+    if (!giftUrl) {
+      event.preventDefault();
+      return;
+    }
+    const inAppBrowser = /Telegram|Instagram|FBAN|FBAV|FB_IAB|Line\/|VKAndroid|OKApp|Snapchat|;\s*wv\)/i.test(navigator.userAgent);
+    if (!inAppBrowser) {
+      setGiftStatus('');
+      return;
+    }
+    event.preventDefault();
+    window.open(giftUrl, '_blank');
+    setGiftStatus('Картинка открыта. Нажмите на неё и удерживайте, затем «Сохранить изображение».');
   });
 
   giftServiceSelect?.addEventListener('change', updateGiftTotal);
@@ -887,6 +942,7 @@ if (giftCertificateForm) {
 
   buildGiftServices();
   window.refreshGiftForm = buildGiftServices;
+  window.refreshGiftStatus = () => { if (giftStatusKey) setGiftStatus(giftStatusKey); };
 }
 
 // Booking request: builds a ready-to-send message in the visitor's language and
