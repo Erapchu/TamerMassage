@@ -1165,6 +1165,31 @@ bookingTimes?.addEventListener('click', (event) => {
   });
 });
 
+const bookingStatus = document.querySelector('[data-booking-status]');
+const bookingCopy = document.querySelector('[data-booking-copy]');
+let bookingStatusKey = '';
+
+const setBookingStatus = (key) => {
+  bookingStatusKey = key;
+  if (!bookingStatus) return;
+  bookingStatus.textContent = key ? translate(key) : '';
+  bookingStatus.hidden = !key;
+};
+
+const hideBookingCopy = () => {
+  if (!bookingCopy) return;
+  bookingCopy.hidden = true;
+  bookingCopy.value = '';
+};
+
+const showBookingCopy = (text) => {
+  if (!bookingCopy) return;
+  bookingCopy.value = text;
+  bookingCopy.hidden = false;
+  bookingCopy.focus();
+  bookingCopy.select();
+};
+
 if (bookingForm) {
   bookingForm.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -1183,10 +1208,32 @@ if (bookingForm) {
     const build = bookingMessages[language] || bookingMessages.ru;
     const text = build({ name, service, date, time, comment });
     const channel = event.submitter?.dataset.bookingSend || 'telegram';
-    const url = channel === 'whatsapp'
-      ? `https://wa.me/79818554031?text=${encodeURIComponent(text)}`
-      : `https://t.me/Tamelmawardy?text=${encodeURIComponent(text)}`;
-    window.open(url, '_blank', 'noopener');
+    const encoded = encodeURIComponent(text);
+    const links = {
+      telegram: `https://t.me/Tamelmawardy?text=${encoded}`,
+      whatsapp: `https://wa.me/79818554031?text=${encoded}`,
+      vk: `https://vk.ru/write562836020?msg=${encoded}`,
+      max: 'https://max.ru/u/f9LHodD0cOLDI2wrZfigZPBUtih61NG9aYY1iOvPqY6wb19BAAxeo-qLFcI'
+    };
+    setBookingStatus('');
+    hideBookingCopy();
+    if (channel === 'vk' || channel === 'max') {
+      // VK may prefill from ?msg=; MAX opens the chat without text. Copying
+      // guarantees the booking can be pasted if the prefill is ignored.
+      const copied = navigator.clipboard?.writeText?.(text);
+      if (copied) {
+        copied.then(() => {
+          setBookingStatus('Сообщение скопировано. Если оно не появилось в чате, вставьте его.');
+        }).catch(() => {
+          setBookingStatus('Скопируйте сообщение и вставьте его в чат.');
+          showBookingCopy(text);
+        });
+      } else {
+        setBookingStatus('Скопируйте сообщение и вставьте его в чат.');
+        showBookingCopy(text);
+      }
+    }
+    window.open(links[channel] || links.telegram, '_blank', 'noopener');
   });
 
   buildBookingServices();
@@ -1194,6 +1241,7 @@ if (bookingForm) {
   window.refreshBookingForm = () => {
     buildBookingServices();
     buildBookingDays();
+    setBookingStatus(bookingStatusKey);
   };
 }
 
