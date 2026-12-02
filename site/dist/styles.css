@@ -473,6 +473,11 @@ html[lang="ar"] .contact-hours { letter-spacing: normal; }
 .booking-field textarea:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 .booking-form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .booking-form-actions .button { min-height: 46px; }
+.booking-form-status { margin: 12px 0 0; color: var(--lime); font-size: .78rem; font-weight: 600; line-height: 1.5; }
+.booking-form-status[hidden] { display: none; }
+.booking-form-copy { width: 100%; min-height: 84px; margin-top: 12px; padding: 10px 14px; border: 1px solid rgba(255,255,255,.24); border-radius: 12px; background: rgba(255,255,255,.08); color: white; font: inherit; font-size: .82rem; line-height: 1.5; resize: vertical; }
+.booking-form-copy[hidden] { display: none; }
+html[lang="ar"] .booking-form-status { font-family: Tahoma, Arial, sans-serif; line-height: 1.7; }
 .booking-form-hint { margin: 12px 0 0; color: rgba(255,255,255,.72); font-size: .72rem; }
 .booking-form.is-prefilled { border-color: var(--lime); box-shadow: 0 0 0 3px rgba(216,230,164,.22); }
 .booking-days { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 4px; }
