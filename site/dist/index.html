@@ -32,8 +32,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="image" href="assets/session-poster.webp" fetchpriority="high">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Prata&display=swap">
-  <script src="theme.js?v=20261245"></script>
-  <link rel="stylesheet" href="styles.css?v=20261245">
+  <script src="theme.js?v=20261249"></script>
+  <link rel="stylesheet" href="styles.css?v=20261249">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -303,7 +303,7 @@
         <p>Ваш отзыв важен для нас</p>
         <div class="feedback-cta-actions">
           <figure class="feedback-qr">
-            <img src="assets/vk-qr.svg?v=20261245" alt="QR-код на страницу VK с отзывами" width="112" height="112" decoding="async">
+            <img src="assets/vk-qr.svg?v=20261249" alt="QR-код на страницу VK с отзывами" width="112" height="112" decoding="async">
             <figcaption>Наведите камеру,<br>чтобы открыть VK</figcaption>
           </figure>
           <a class="button button-primary feedback-cta-button" href="https://vk.ru/id562836020" target="_blank" rel="noopener noreferrer">Оставить отзыв в VK <span aria-hidden="true">↗</span></a>
@@ -562,13 +562,13 @@
           <button class="button button-primary" type="submit">Создать сертификат <span aria-hidden="true">↓</span></button>
         </form>
         <div class="gift-certificate-result" data-gift-result tabindex="-1" hidden>
-          <img data-gift-image alt="Готовый подарочный сертификат" width="1600" height="1000">
+          <img data-gift-image alt="Готовый подарочный сертификат" width="1600" height="1000" tabindex="0" role="button" aria-label="Открыть сертификат крупным планом">
           <div class="gift-certificate-actions">
             <a class="button button-primary" data-gift-download href="#gift" download="tamer-gift-certificate.png" hidden>Скачать PNG <span aria-hidden="true">↓</span></a>
             <button class="button button-outline" type="button" data-gift-share hidden>Отправить <span aria-hidden="true">↗</span></button>
           </div>
           <p class="gift-certificate-status" data-gift-status role="status" aria-live="polite" hidden></p>
-          <p class="gift-certificate-hint">Если файл не сохранился, нажмите на картинку и удерживайте — затем «Сохранить изображение».</p>
+          <p class="gift-certificate-hint">Нажмите на картинку, чтобы открыть её и сохранить.</p>
           <p class="gift-certificate-activate">Чтобы активировать сертификат, отправьте его копию Тамеру, оплатите и получите чек.</p>
         </div>
       </div>
@@ -787,13 +787,25 @@
     <button type="button" class="review-lightbox-nav review-lightbox-next" data-lightbox-dir="1" aria-label="Следующие отзывы"><span aria-hidden="true">→</span></button>
   </dialog>
 
+  <div class="certificate-viewer" data-certificate-viewer hidden>
+    <div class="certificate-viewer-panel" role="dialog" aria-modal="true" aria-labelledby="certificate-viewer-title">
+      <div class="certificate-viewer-bar">
+        <span class="certificate-viewer-title" id="certificate-viewer-title">Ваш сертификат</span>
+        <button type="button" class="certificate-viewer-close" data-certificate-viewer-close aria-label="Закрыть">×</button>
+      </div>
+      <img class="certificate-viewer-image" data-certificate-viewer-image alt="Подарочный сертификат" decoding="async">
+      <p class="certificate-viewer-hint">На телефоне удерживайте картинку, на компьютере — правая кнопка и «Сохранить изображение».</p>
+      <a class="button button-primary certificate-viewer-download" data-certificate-viewer-download href="#gift" download="tamer-gift-certificate.png">Скачать PNG <span aria-hidden="true">↓</span></a>
+    </div>
+  </div>
+
   <div class="quick-actions" id="quick-actions" aria-hidden="true">
     <a class="quick-actions-btn quick-actions-call" href="tel:+79818554031"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.34 1.79.66 2.63a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.45-1.23a2 2 0 0 1 2.11-.45c.84.32 1.73.54 2.63.66A2 2 0 0 1 22 16.92z"/></svg>Позвонить</a>
     <a class="quick-actions-btn quick-actions-telegram" href="https://t.me/Tamelmawardy" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>Telegram</a>
     <a class="quick-actions-btn quick-actions-whatsapp" data-whatsapp href="https://wa.me/79818554031" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>WhatsApp</a>
   </div>
 
-  <script src="translations.js?v=20261245"></script>
-  <script src="script.js?v=20261245"></script>
+  <script src="translations.js?v=20261249"></script>
+  <script src="script.js?v=20261249"></script>
 </body>
 </html>

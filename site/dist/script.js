@@ -802,6 +802,7 @@ if (giftCertificateForm) {
   const giftStatus = giftResult?.querySelector('[data-gift-status]');
   let giftFile = null;
   let giftUrl = null;
+  let giftHref = '';
   let giftStatusKey = '';
 
   const setGiftStatus = (key) => {
@@ -810,6 +811,40 @@ if (giftCertificateForm) {
     giftStatus.textContent = key ? translate(key) : '';
     giftStatus.hidden = !key;
   };
+
+  const certificateViewer = document.querySelector('[data-certificate-viewer]');
+  const certificateViewerImage = certificateViewer?.querySelector('[data-certificate-viewer-image]');
+  const certificateViewerDownload = certificateViewer?.querySelector('[data-certificate-viewer-download]');
+  const certificateViewerClose = certificateViewer?.querySelector('[data-certificate-viewer-close]');
+  let certificateViewerOpener = null;
+
+  const openCertificateViewer = (opener) => {
+    if (!certificateViewer || !giftImage?.src) return;
+    certificateViewerOpener = opener || giftDownload || giftImage;
+    if (certificateViewerImage) certificateViewerImage.src = giftImage.src;
+    if (certificateViewerDownload && giftHref) certificateViewerDownload.href = giftHref;
+    certificateViewer.hidden = false;
+    document.body.classList.add('certificate-viewer-open');
+    certificateViewerClose?.focus({ preventScroll: true });
+  };
+
+  const closeCertificateViewer = () => {
+    if (!certificateViewer || certificateViewer.hidden) return;
+    certificateViewer.hidden = true;
+    document.body.classList.remove('certificate-viewer-open');
+    certificateViewerImage?.removeAttribute('src');
+    certificateViewerOpener?.focus?.({ preventScroll: true });
+  };
+
+  certificateViewerClose?.addEventListener('click', closeCertificateViewer);
+  certificateViewer?.addEventListener('click', (event) => {
+    if (event.target === certificateViewer) closeCertificateViewer();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && certificateViewer && !certificateViewer.hidden) closeCertificateViewer();
+  });
+
+  const isInAppBrowser = () => /Telegram|Instagram|FBAN|FBAV|FB_IAB|Line\/|VKAndroid|OKApp|Snapchat|;\s*wv\)/i.test(navigator.userAgent);
 
   // Warm the two faces used on the certificate so the canvas never falls back
   // to Arial when someone fills the form a second after landing.
@@ -821,6 +856,7 @@ if (giftCertificateForm) {
   const resetGiftFile = () => {
     if (giftUrl) URL.revokeObjectURL(giftUrl);
     giftUrl = null;
+    giftHref = '';
     giftFile = null;
     setGiftStatus('');
     if (giftDownload) giftDownload.hidden = true;
@@ -860,18 +896,24 @@ if (giftCertificateForm) {
       });
     }
 
-    canvas.toBlob((blob) => {
-      if (!blob) return;
-      giftFile = new File([blob], 'tamer-gift-certificate.png', { type: 'image/png' });
-      giftUrl = URL.createObjectURL(blob);
+    const finalizeGiftFile = (blob) => {
+      if (blob) {
+        giftFile = new File([blob], 'tamer-gift-certificate.png', { type: 'image/png' });
+        giftUrl = URL.createObjectURL(blob);
+      }
+      // Some WebViews fail to produce a blob; the data URL still works for a
+      // direct download and for the full-screen viewer.
+      giftHref = giftUrl || canvas.toDataURL('image/png');
       if (giftDownload) {
-        giftDownload.href = giftUrl;
+        giftDownload.href = giftHref;
         giftDownload.hidden = false;
       }
-      // The share button is always offered; the click handler falls back to
-      // copying the image or opening it when the Web Share API is absent.
-      if (giftShare) giftShare.hidden = false;
-    }, 'image/png');
+      // The share button is always offered when a file is available; the click
+      // handler falls back to copying the image or opening it.
+      if (giftShare) giftShare.hidden = !giftFile;
+    };
+    if (canvas.toBlob) canvas.toBlob(finalizeGiftFile, 'image/png');
+    else finalizeGiftFile(null);
   });
 
   giftShare?.addEventListener('click', async () => {
@@ -906,26 +948,34 @@ if (giftCertificateForm) {
         return;
       } catch { /* Clipboard access may be blocked. */ }
     }
-    if (giftUrl) window.open(giftUrl, '_blank');
-    setGiftStatus('Нажмите на картинку и удерживайте её — затем сохраните или отправьте.');
+    openCertificateViewer(giftShare);
   });
 
-  // In-app browsers (Telegram, Instagram, Android WebView) often ignore the
-  // download attribute. There the image is opened directly so it can be saved
-  // with a long press.
+  // In-app browsers (Telegram, Instagram, Android WebView) and touch devices
+  // ignore the download attribute, so the certificate is shown in a full-screen
+  // viewer where it can be saved with a long press. Desktop keeps the direct
+  // download, with a status line in case the browser blocks it.
   giftDownload?.addEventListener('click', (event) => {
-    if (!giftUrl) {
+    if (!giftHref) {
       event.preventDefault();
       return;
     }
-    const inAppBrowser = /Telegram|Instagram|FBAN|FBAV|FB_IAB|Line\/|VKAndroid|OKApp|Snapchat|;\s*wv\)/i.test(navigator.userAgent);
-    if (!inAppBrowser) {
-      setGiftStatus('');
+    const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches;
+    const framed = window.self !== window.top;
+    const canDownload = 'download' in HTMLAnchorElement.prototype;
+    if (canDownload && !isInAppBrowser() && !coarsePointer && !framed) {
+      setGiftStatus('Сертификат скачивается. Если файл не появился, откройте картинку и сохраните её.');
       return;
     }
     event.preventDefault();
-    window.open(giftUrl, '_blank');
-    setGiftStatus('Картинка открыта. Нажмите на неё и удерживайте, затем «Сохранить изображение».');
+    openCertificateViewer(giftDownload);
+  });
+
+  giftImage?.addEventListener('click', () => openCertificateViewer(giftImage));
+  giftImage?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    openCertificateViewer(giftImage);
   });
 
   giftServiceSelect?.addEventListener('change', updateGiftTotal);
