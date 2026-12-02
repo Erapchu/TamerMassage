@@ -1,0 +1,70 @@
+name: Open upstream pull request
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: open-upstream-pr
+  cancel-in-progress: true
+
+jobs:
+  open-pr:
+    # After a merge the upstream repository also contains this file. Only the
+    # fork should run it, because only the fork holds the upstream token.
+    if: github.repository == 'tamelmawardy/TamerMassage'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open or update the PR to Erapchu/TamerMassage
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.UPSTREAM_TOKEN }}
+          script: |
+            const owner = 'Erapchu';
+            const repo = 'TamerMassage';
+            const head = 'tamelmawardy:master';
+            const base = 'master';
+
+            const { data: open } = await github.rest.pulls.list({
+              owner,
+              repo,
+              state: 'open',
+              head,
+              base,
+              per_page: 1
+            });
+
+            const message = context.payload.head_commit?.message?.split('\n')[0] || 'Manual run';
+            const body = [
+              'Automatic pull request from `tamelmawardy/TamerMassage`.',
+              '',
+              `Latest commit: \`${context.sha.slice(0, 7)}\` — ${message}`,
+              '',
+              'Merging this publishes the fork to https://tam.com.ru/.'
+            ].join('\n');
+
+            if (open.length) {
+              const pr = open[0];
+              await github.rest.pulls.update({
+                owner,
+                repo,
+                pull_number: pr.number,
+                title: 'Sync from tamelmawardy/TamerMassage',
+                body
+              });
+              core.notice(`Updated PR #${pr.number}: ${pr.html_url}`);
+            } else {
+              const { data: pr } = await github.rest.pulls.create({
+                owner,
+                repo,
+                head,
+                base,
+                title: 'Sync from tamelmawardy/TamerMassage',
+                body
+              });
+              core.notice(`Created PR #${pr.number}: ${pr.html_url}`);
+            }
