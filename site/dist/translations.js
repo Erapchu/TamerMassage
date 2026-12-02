@@ -157,6 +157,14 @@ const translationRows = [
   ['Готовый подарочный сертификат', 'Ready gift certificate', 'شهادة هدية جاهزة'],
   ['На телефоне нажмите на картинку и удерживайте — затем «Сохранить изображение».', 'On a phone, press and hold the image, then choose “Save image”.', 'على الهاتف، اضغط على الصورة مع الاستمرار ثم اختر «حفظ الصورة».'],
   ['Чтобы активировать сертификат, отправьте его копию Тамеру, оплатите и получите чек.', 'To activate the certificate, send a copy to Tamer, pay, and receive your receipt.', 'لتفعيل الشهادة، أرسل نسخة منها إلى تامر، ثم ادفع واحصل على الإيصال.'],
+  ['Код проверки', 'Verification code', 'رمز التحقق'],
+  ['Проверка сертификата', 'Certificate check', 'التحقق من الشهادة'],
+  ['Введите код с сертификата — проверим, что он в порядке.', 'Enter the code from the certificate and we will check it.', 'أدخل الرمز الموجود على الشهادة وسنتحقق منه.'],
+  ['Код с сертификата', 'Code from the certificate', 'الرمز الموجود على الشهادة'],
+  ['Проверить', 'Check', 'تحقق'],
+  ['Код в порядке. Отправьте его Тамеру в Telegram — он подтвердит сертификат.', 'The code looks good. Send it to Tamer on Telegram — he will confirm the certificate.', 'الرمز صحيح. أرسله إلى تامر عبر تيليجرام — وسيؤكد الشهادة.'],
+  ['Такого кода нет. Проверьте написание.', 'No such code. Please check the spelling.', 'لا يوجد رمز بهذا الشكل. تحقق من الكتابة.'],
+  ['Подтвердить в Telegram', 'Confirm on Telegram', 'التأكيد عبر تيليجرام'],
   ['На сеанс массажа', 'For a massage session', 'لجلسة تدليك'],
   ['Действует 3 месяца', 'Valid for 3 months', 'صالحة لمدة 3 أشهر'],
   ['Как воспользоваться сертификатом', 'How to use your certificate', 'كيف تستخدم شهادة الهدية'],
@@ -326,6 +334,7 @@ function setLanguage(language) {
   window.updateServiceLinks?.();
   window.refreshQuiz?.();
   window.refreshGiftForm?.();
+  window.refreshCertificateCheck?.();
   window.refreshBookingForm?.();
   window.fixPriceSpacing?.();
   try { localStorage.setItem('tamer-language', currentLanguage); } catch { /* Storage may be disabled. */ }

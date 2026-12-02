@@ -499,7 +499,45 @@ giftLogo.addEventListener('load', () => { giftLogoReady = true; });
 giftLogo.addEventListener('error', () => { giftLogoReady = false; });
 giftLogo.src = 'assets/certificate-logo.png';
 
-function drawGiftCertificate({ to, from, service, duration, sessions, total, priceFrom, date }) {
+// Verification code printed on every certificate: four payload characters plus
+// a four-character checksum. No server is involved — the site can tell a real
+// code from a typo or a random string, and Tamer confirms the certificate in chat.
+const CERT_CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+function certificateCodeChecksum(payload) {
+  let out = '';
+  for (let i = 0; i < 4; i += 1) {
+    let hash = 0x811c9dc5;
+    const text = `TAMER-${payload}-${i}`;
+    for (let j = 0; j < text.length; j += 1) {
+      hash ^= text.charCodeAt(j);
+      hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    out += CERT_CODE_ALPHABET[hash & 31];
+  }
+  return out;
+}
+
+function createCertificateCode() {
+  const bytes = new Uint8Array(4);
+  if (window.crypto?.getRandomValues) window.crypto.getRandomValues(bytes);
+  else for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  let payload = '';
+  bytes.forEach((byte) => { payload += CERT_CODE_ALPHABET[byte & 31]; });
+  return `TM-${payload}-${certificateCodeChecksum(payload)}`;
+}
+
+function normalizeCertificateCode(value) {
+  const compact = String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const match = compact.match(/^TM([A-Z0-9]{4})([A-Z0-9]{4})$/);
+  if (!match) return null;
+  const [, payload, checksum] = match;
+  if (![...payload, ...checksum].every((char) => CERT_CODE_ALPHABET.includes(char))) return null;
+  if (certificateCodeChecksum(payload) !== checksum) return null;
+  return `TM-${payload}-${checksum}`;
+}
+
+function drawGiftCertificate({ to, from, service, duration, sessions, total, priceFrom, date, code }) {
   const rtl = document.documentElement.dir === 'rtl';
   const canvas = document.createElement('canvas');
   canvas.width = 1600;
@@ -631,6 +669,16 @@ function drawGiftCertificate({ to, from, service, duration, sessions, total, pri
     ctx.fillText(`${translate('Дата').toUpperCase()} · ${dateText}`, W - 112, 182);
   }
   ctx.textAlign = 'center';
+
+  // Verification code, under the issue date.
+  if (code) {
+    ctx.fillStyle = 'rgba(95, 109, 96, .85)';
+    ctx.font = `600 13px ${sans}`;
+    ctx.direction = rtl ? 'rtl' : 'ltr';
+    ctx.textAlign = rtl ? 'left' : 'right';
+    ctx.fillText(`${translate('Код проверки')} ${code}`, rtl ? 112 : W - 112, 214);
+    ctx.textAlign = 'center';
+  }
 
   // Title.
   ctx.fillStyle = moss;
@@ -825,6 +873,7 @@ if (giftCertificateForm) {
     const date = parseInputDate(data.get('date'));
     const service = currentGiftService();
     const sessions = clampSessions(data.get('sessions'));
+    const code = createCertificateCode();
     const canvas = drawGiftCertificate({
       to,
       from,
@@ -833,7 +882,8 @@ if (giftCertificateForm) {
       sessions,
       total: service.price * sessions,
       priceFrom: service.from,
-      date
+      date,
+      code
     });
 
     // Show the picture first: in-app browsers (Telegram, Instagram) and iOS
@@ -841,7 +891,10 @@ if (giftCertificateForm) {
     // saved with a long press.
     resetGiftFile();
     if (giftImage) giftImage.src = canvas.toDataURL('image/png');
+    const giftCode = giftResult?.querySelector('[data-gift-code]');
+    if (giftCode) giftCode.textContent = code;
     if (giftResult) {
+      giftResult.dataset.certificateCode = code;
       giftResult.hidden = false;
       giftResult.focus({ preventScroll: true });
       giftResult.scrollIntoView({
@@ -887,6 +940,51 @@ if (giftCertificateForm) {
 
   buildGiftServices();
   window.refreshGiftForm = buildGiftServices;
+}
+
+// Certificate check: validates the code format locally, then hands the visitor
+// to Tamer in Telegram for the final confirmation.
+const certificateCheckForm = document.querySelector('[data-certificate-check]');
+if (certificateCheckForm) {
+  const certificateCheckInput = certificateCheckForm.querySelector('[name="code"]');
+  const certificateCheckResult = certificateCheckForm.querySelector('[data-certificate-check-result]');
+  const certificateCheckLink = certificateCheckForm.querySelector('[data-certificate-check-link]');
+  let checkState = 'idle';
+  let checkedCode = '';
+
+  const renderCertificateCheck = () => {
+    const valid = checkState === 'valid';
+    certificateCheckResult.hidden = checkState === 'idle';
+    certificateCheckResult.classList.toggle('is-valid', valid);
+    certificateCheckResult.classList.toggle('is-invalid', checkState === 'invalid');
+    certificateCheckResult.textContent = valid
+      ? translate('Код в порядке. Отправьте его Тамеру в Telegram — он подтвердит сертификат.')
+      : checkState === 'invalid'
+        ? translate('Такого кода нет. Проверьте написание.')
+        : '';
+    if (valid) {
+      const message = `${translate('Проверка сертификата')}: ${checkedCode}`;
+      certificateCheckLink.href = `https://t.me/Tamelmawardy?text=${encodeURIComponent(message)}`;
+      certificateCheckLink.hidden = false;
+    } else {
+      certificateCheckLink.hidden = true;
+    }
+  };
+
+  certificateCheckForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    checkedCode = normalizeCertificateCode(certificateCheckInput.value) || '';
+    checkState = checkedCode ? 'valid' : 'invalid';
+    certificateCheckInput.setAttribute('aria-invalid', String(!checkedCode));
+    renderCertificateCheck();
+    certificateCheckResult.scrollIntoView({ block: 'nearest' });
+  });
+
+  certificateCheckInput.addEventListener('input', () => {
+    certificateCheckInput.removeAttribute('aria-invalid');
+  });
+
+  window.refreshCertificateCheck = renderCertificateCheck;
 }
 
 // Booking request: builds a ready-to-send message in the visitor's language and
