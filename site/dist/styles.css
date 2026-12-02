@@ -270,27 +270,6 @@ html[lang="ar"] .gift-redemption-title { letter-spacing: normal; }
 .gift-certificate-activate { max-width: 620px; margin: 0; padding: 15px 20px; border-left: 3px solid var(--moss); border-radius: 0 14px 14px 0; background: rgba(113, 152, 76, .09); color: var(--ink); font-family: "Prata", Georgia, serif; font-size: 1.02rem; line-height: 1.55; }
 html[dir="rtl"] .gift-certificate-activate { border-left: 0; border-right: 3px solid var(--moss); border-radius: 14px 0 0 14px; }
 html[lang="ar"] .gift-certificate-activate { font-family: Tahoma, Arial, sans-serif; line-height: 1.7; }
-.gift-certificate-code { margin: 0; color: var(--muted); font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
-.gift-certificate-code strong { color: var(--ink); font-family: "Manrope", Arial, sans-serif; letter-spacing: .2em; font-variant-numeric: tabular-nums; }
-html[dir="rtl"] .gift-certificate-code { direction: ltr; }
-.certificate-check { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; margin-top: 26px; padding: 26px 30px; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); }
-.certificate-check-title { margin: 0 0 8px; color: var(--moss-ink); font-size: .66rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-.certificate-check-copy p:last-child { margin: 0; max-width: 420px; color: var(--muted); font-size: .88rem; line-height: 1.55; }
-.certificate-check-form { display: grid; gap: 12px; }
-.certificate-check-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
-.certificate-check-form label { display: grid; gap: 6px; color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.certificate-check-form input { width: 100%; min-height: 46px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--cream); color: var(--ink); font: inherit; font-size: .88rem; letter-spacing: .1em; text-transform: uppercase; }
-.certificate-check-form input:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
-.certificate-check-form input[aria-invalid="true"] { border-color: #a8442a; }
-.certificate-check-row .button { min-height: 46px; padding-inline: 22px; }
-.certificate-check-result { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.5; }
-.certificate-check-result.is-valid { color: var(--moss-ink); }
-.certificate-check-result.is-invalid { color: #a8442a; }
-html[data-theme="dark"] .certificate-check-result.is-invalid { color: #efb19c; }
-.certificate-check-link { justify-self: start; color: var(--moss-ink); font-size: .86rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-.certificate-check-link[hidden] { display: none; }
-html[dir="rtl"] .certificate-check-form input { direction: ltr; text-align: left; }
-html[dir="rtl"] .certificate-check-row .button span[aria-hidden="true"] { display: inline-block; transform: scaleX(-1); }
 html[dir="rtl"] .gift-certificate-form label,
 html[dir="rtl"] .gift-certificate-total { text-align: right; }
 html[dir="rtl"] .gift-certificate-form select { padding-right: 14px; padding-left: 38px; background-position: left 14px center; }
@@ -531,7 +510,6 @@ html.has-js [data-reveal].is-revealed { opacity: 1; transform: none; }
   .roy-collage { height: 500px; }
   .gift-redemption-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .session-prep-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .certificate-check { grid-template-columns: 1fr; gap: 22px; }
 }
 
 @media (max-width: 720px) {
@@ -614,10 +592,6 @@ html.has-js [data-reveal].is-revealed { opacity: 1; transform: none; }
   .gift-redemption-steps { grid-template-columns: 1fr; gap: 14px; }
   .gift-certificate { grid-template-columns: 1fr; gap: 22px; padding: 24px 20px; }
   .gift-certificate-form { grid-template-columns: 1fr; }
-  .certificate-check { grid-template-columns: 1fr; gap: 20px; margin-top: 20px; padding: 22px 20px; }
-  .certificate-check-copy p:last-child { max-width: none; }
-  .certificate-check-row { grid-template-columns: 1fr; }
-  .certificate-check-row .button { width: 100%; }
   .quiz-head { grid-template-columns: 1fr; gap: 14px; }
   .quiz-intro { max-width: none; }
   .quiz-panel { margin-top: 32px; padding: 26px 18px 30px; border-radius: 20px; }
