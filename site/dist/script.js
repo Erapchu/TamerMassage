@@ -907,7 +907,7 @@ if (giftCertificateForm) {
       } catch { /* Clipboard access may be blocked. */ }
     }
     if (giftUrl) window.open(giftUrl, '_blank');
-    setGiftStatus('Откройте картинку и удерживайте её, чтобы сохранить или отправить.');
+    setGiftStatus('Нажмите на картинку и удерживайте её — затем сохраните или отправьте.');
   });
 
   // In-app browsers (Telegram, Instagram, Android WebView) often ignore the
