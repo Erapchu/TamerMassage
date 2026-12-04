@@ -120,6 +120,8 @@ const translationRows = [
   ['чтобы открыть VK', 'to open VK', 'لفتح VK'],
   ['Ваш отзыв важен для нас', 'Your feedback matters to us', 'رأيك مهم بالنسبة لنا'],
   ['Позвонить', 'Call', 'اتصل'],
+  ['Telegram', 'Telegram', 'تيليجرام'],
+  ['WhatsApp', 'WhatsApp', 'واتساب'],
   ['Отзыв клиента', 'Client review', 'رأي عميل'],
   ['Закрыть отзыв', 'Close review', 'إغلاق الرأي'],
   ['Сертификат', 'Gift certificate', 'شهادة هدية'],
