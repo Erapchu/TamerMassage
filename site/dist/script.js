@@ -341,9 +341,14 @@ updateServiceLinks();
 // can download it and send it to the person they are treating.
 const giftCertificateForm = document.querySelector('[data-gift-certificate]');
 const giftServiceSelect = document.querySelector('[data-gift-service]');
+const giftTemplateInputs = [...document.querySelectorAll('[data-gift-certificate] input[name="template"]')];
 const giftSessionsInput = giftCertificateForm?.querySelector('[name="sessions"]');
 const giftDateInput = giftCertificateForm?.querySelector('[name="date"]');
 const giftTotalOutput = document.querySelector('[data-gift-total]');
+
+function currentGiftTemplate() {
+  return giftTemplateInputs.find((input) => input.checked)?.value || 'classic';
+}
 
 // Read "3 500 ₽" back into a number so the total can be calculated.
 function parsePrice(text) {
@@ -491,6 +496,98 @@ function drawTracked(ctx, text, x, y, spacing, align = 'left') {
   });
 }
 
+// Visual palettes for the certificate templates chosen in the gift form.
+const giftTemplates = {
+  birthday: {
+    kicker: 'С днём рождения!',
+    ink: '#7b2d3b',
+    paper: '#fdf3e7',
+    accent: '#c0624a',
+    muted: '#8a6b62',
+    ornament: '#e9b46a',
+    ornamentStrong: '#d98b5f',
+    sealRing: '#e0b06c',
+    grain: 'rgba(123, 45, 59, .055)',
+    frameInner: 'rgba(123, 45, 59, .22)',
+    hair: 'rgba(123, 45, 59, .14)',
+    rule: 'rgba(123, 45, 59, .18)',
+    domain: 'rgba(123, 45, 59, .82)'
+  },
+  anniversary: {
+    kicker: 'С годовщиной!',
+    ink: '#1f3552',
+    paper: '#f7f2e6',
+    accent: '#8a6533',
+    muted: '#5f6774',
+    ornament: '#d4b483',
+    ornamentStrong: '#b08d57',
+    sealRing: '#c3a06a',
+    grain: 'rgba(31, 53, 82, .05)',
+    frameInner: 'rgba(31, 53, 82, .22)',
+    hair: 'rgba(31, 53, 82, .14)',
+    rule: 'rgba(31, 53, 82, .18)',
+    domain: 'rgba(31, 53, 82, .82)'
+  },
+  classic: {
+    kicker: 'Подарочный сертификат',
+    ink: '#123d2d',
+    paper: '#f7f5ec',
+    accent: '#6d9145',
+    muted: '#5f6d60',
+    ornament: '#b7cf7a',
+    ornamentStrong: '#8fb45f',
+    sealRing: '#a9c46f',
+    grain: 'rgba(18, 61, 45, .05)',
+    frameInner: 'rgba(18, 61, 45, .22)',
+    hair: 'rgba(18, 61, 45, .14)',
+    rule: 'rgba(18, 61, 45, .18)',
+    domain: 'rgba(18, 61, 45, .8)'
+  }
+};
+
+function giftTemplateKey(value) {
+  return Object.prototype.hasOwnProperty.call(giftTemplates, value) ? value : 'classic';
+}
+
+function hexToRgba(hex, alpha) {
+  const value = hex.replace('#', '');
+  const full = value.length === 3 ? value.split('').map((char) => char + char).join('') : value;
+  const number = parseInt(full, 16);
+  return `rgba(${(number >> 16) & 255}, ${(number >> 8) & 255}, ${number & 255}, ${alpha})`;
+}
+
+function drawHeart(ctx, x, y, size, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 16, size / 16);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, 7);
+  ctx.bezierCurveTo(-10, -2, -8, -11, 0, -5);
+  ctx.bezierCurveTo(8, -11, 10, -2, 0, 7);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawStar(ctx, x, y, points, outer, inner, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath();
+  for (let index = 0; index < points * 2; index += 1) {
+    const radius = index % 2 === 0 ? outer : inner;
+    const angle = -Math.PI / 2 + (index * Math.PI) / points;
+    const px = Math.cos(angle) * radius;
+    const py = Math.sin(angle) * radius;
+    if (index === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+}
+
 // The illustration that doubles as logo and watermark.
 const giftLogo = new Image();
 let giftLogoReady = false;
@@ -499,7 +596,8 @@ giftLogo.addEventListener('load', () => { giftLogoReady = true; });
 giftLogo.addEventListener('error', () => { giftLogoReady = false; });
 giftLogo.src = 'assets/certificate-logo.png';
 
-function drawGiftCertificate({ to, from, service, duration, sessions, total, priceFrom, date }) {
+function drawGiftCertificate({ to, from, service, duration, sessions, total, priceFrom, date, template = 'classic' }) {
+  const theme = giftTemplates[giftTemplateKey(template)];
   const rtl = document.documentElement.dir === 'rtl';
   const canvas = document.createElement('canvas');
   canvas.width = 1600;
@@ -507,10 +605,10 @@ function drawGiftCertificate({ to, from, service, duration, sessions, total, pri
   const ctx = canvas.getContext('2d');
   const W = canvas.width;
   const H = canvas.height;
-  const forest = '#123d2d';
-  const cream = '#f7f5ec';
-  const moss = '#6d9145';
-  const muted = '#5f6d60';
+  const forest = theme.ink;
+  const cream = theme.paper;
+  const moss = theme.accent;
+  const muted = theme.muted;
   const sans = '"Manrope", Arial, sans-serif';
   const serif = rtl ? sans : '"Prata", Georgia, serif';
   const tracking = (text) => (rtl ? text : text.toUpperCase());
@@ -525,23 +623,58 @@ function drawGiftCertificate({ to, from, service, duration, sessions, total, pri
 
   // Paper grain.
   const random = seededRandom(20261207);
-  ctx.fillStyle = 'rgba(18, 61, 45, .05)';
+  ctx.fillStyle = theme.grain;
   for (let i = 0; i < 1500; i += 1) {
     ctx.beginPath();
     ctx.arc(random() * W, random() * H, 0.5 + random() * 1.1, 0, Math.PI * 2);
     ctx.fill();
   }
 
+  // Birthday confetti, kept in the margins so the type stays clean.
+  if (giftTemplateKey(template) === 'birthday') {
+    const confetti = seededRandom(20260712);
+    const colors = [theme.ornament, theme.ornamentStrong, theme.ink, '#c98f8f'];
+    for (let i = 0; i < 64; i += 1) {
+      const side = confetti() < 0.72;
+      const x = side
+        ? (confetti() < 0.5 ? 64 + confetti() * 58 : W - 64 - confetti() * 58)
+        : 170 + confetti() * (W - 340);
+      const y = side
+        ? 120 + confetti() * (H - 240)
+        : 64 + confetti() * 66;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(confetti() * Math.PI);
+      ctx.globalAlpha = 0.52;
+      ctx.fillStyle = colors[Math.floor(confetti() * colors.length)];
+      if (confetti() < 0.42) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 3 + confetti() * 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(-2.5, -6, 5, 12);
+      }
+      ctx.restore();
+    }
+  }
+
   // Frame: heavy outer rule, hairline inside.
   ctx.strokeStyle = forest;
   ctx.lineWidth = 9;
   ctx.strokeRect(28, 28, W - 56, H - 56);
-  ctx.strokeStyle = 'rgba(18, 61, 45, .22)';
+  ctx.strokeStyle = theme.frameInner;
   ctx.lineWidth = 1.4;
   ctx.strokeRect(56, 56, W - 112, H - 112);
 
+  // Anniversary gets a second fine gold rule just inside the frame.
+  if (giftTemplateKey(template) === 'anniversary') {
+    ctx.strokeStyle = theme.ornament;
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(74, 74, W - 148, H - 148);
+  }
+
   // Corner brackets.
-  ctx.strokeStyle = '#b7cf7a';
+  ctx.strokeStyle = theme.ornament;
   ctx.lineWidth = 3;
   ctx.lineCap = 'round';
   const bracket = (x, y, dx, dy) => {
@@ -568,9 +701,9 @@ function drawGiftCertificate({ to, from, service, duration, sessions, total, pri
 
     // Lift the type off the watermark with a soft paper glow.
     const glow = ctx.createRadialGradient(W / 2, 520, 60, W / 2, 520, 470);
-    glow.addColorStop(0, 'rgba(247, 245, 236, .95)');
-    glow.addColorStop(0.62, 'rgba(247, 245, 236, .78)');
-    glow.addColorStop(1, 'rgba(247, 245, 236, 0)');
+    glow.addColorStop(0, hexToRgba(cream, .95));
+    glow.addColorStop(0.62, hexToRgba(cream, .78));
+    glow.addColorStop(1, hexToRgba(cream, 0));
     ctx.fillStyle = glow;
     ctx.fillRect(120, 250, W - 240, 540);
   }
@@ -620,7 +753,7 @@ function drawGiftCertificate({ to, from, service, duration, sessions, total, pri
     ctx.textAlign = 'right';
     drawTracked(ctx, translate('Санкт-Петербург').toUpperCase(), W - 112, 152, 2.6, 'right');
   }
-  ctx.fillStyle = 'rgba(95, 109, 96, .82)';
+  ctx.fillStyle = hexToRgba(theme.muted, .82);
   ctx.font = `600 14px ${sans}`;
   ctx.direction = rtl ? 'rtl' : 'ltr';
   if (rtl) {
@@ -635,7 +768,7 @@ function drawGiftCertificate({ to, from, service, duration, sessions, total, pri
   // Title.
   ctx.fillStyle = moss;
   ctx.font = `700 21px ${sans}`;
-  const kicker = translate('Подарочный сертификат');
+  const kicker = translate(theme.kicker);
   if (rtl) ctx.fillText(kicker, W / 2, 292);
   else drawTracked(ctx, kicker.toUpperCase(), W / 2, 292, 7, 'center');
 
@@ -652,23 +785,54 @@ function drawGiftCertificate({ to, from, service, duration, sessions, total, pri
   ctx.font = `600 22px ${sans}`;
   ctx.fillText(subtitle, W / 2, 426);
 
-  // Ornament rule: line, diamond, line.
-  ctx.strokeStyle = '#b7cf7a';
+  // Ornament rule: each template gets its own divider.
+  ctx.strokeStyle = theme.ornament;
   ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(W / 2 - 250, 466);
-  ctx.lineTo(W / 2 - 46, 466);
-  ctx.moveTo(W / 2 + 46, 466);
-  ctx.lineTo(W / 2 + 250, 466);
-  ctx.stroke();
-  ctx.fillStyle = '#8fb45f';
-  ctx.beginPath();
-  ctx.moveTo(W / 2, 456);
-  ctx.lineTo(W / 2 + 11, 466);
-  ctx.lineTo(W / 2, 476);
-  ctx.lineTo(W / 2 - 11, 466);
-  ctx.closePath();
-  ctx.fill();
+  ctx.lineCap = 'round';
+  const ornamentY = 466;
+  const lineStart = W / 2 - 250;
+  const lineEnd = W / 2 - 52;
+  const lineStart2 = W / 2 + 52;
+  const lineEnd2 = W / 2 + 250;
+  if (giftTemplateKey(template) === 'anniversary') {
+    // Two fine gold rules with a small heart between them.
+    ctx.lineWidth = 1.4;
+    [ornamentY - 7, ornamentY + 7].forEach((y) => {
+      ctx.beginPath();
+      ctx.moveTo(lineStart, y);
+      ctx.lineTo(lineEnd, y);
+      ctx.moveTo(lineStart2, y);
+      ctx.lineTo(lineEnd2, y);
+      ctx.stroke();
+    });
+    drawHeart(ctx, W / 2, ornamentY, 12, theme.ornamentStrong);
+  } else if (giftTemplateKey(template) === 'birthday') {
+    // Dotted confetti lines and a star.
+    ctx.setLineDash([2, 8]);
+    ctx.beginPath();
+    ctx.moveTo(lineStart, ornamentY);
+    ctx.lineTo(lineEnd, ornamentY);
+    ctx.moveTo(lineStart2, ornamentY);
+    ctx.lineTo(lineEnd2, ornamentY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    drawStar(ctx, W / 2, ornamentY, 5, 12, 5, theme.ornamentStrong);
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(lineStart, ornamentY);
+    ctx.lineTo(W / 2 - 46, ornamentY);
+    ctx.moveTo(W / 2 + 46, ornamentY);
+    ctx.lineTo(lineEnd2, ornamentY);
+    ctx.stroke();
+    ctx.fillStyle = theme.ornamentStrong;
+    ctx.beginPath();
+    ctx.moveTo(W / 2, ornamentY - 10);
+    ctx.lineTo(W / 2 + 11, ornamentY);
+    ctx.lineTo(W / 2, ornamentY + 10);
+    ctx.lineTo(W / 2 - 11, ornamentY);
+    ctx.closePath();
+    ctx.fill();
+  }
 
   // Names, side by side when both are given.
   const hasBoth = Boolean(to && from);
@@ -690,7 +854,7 @@ function drawGiftCertificate({ to, from, service, duration, sessions, total, pri
     const offset = 300;
     const firstX = rtl ? W / 2 + offset : W / 2 - offset;
     const secondX = rtl ? W / 2 - offset : W / 2 + offset;
-    ctx.strokeStyle = 'rgba(18, 61, 45, .14)';
+    ctx.strokeStyle = theme.hair;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(W / 2, 520);
@@ -735,7 +899,7 @@ function drawGiftCertificate({ to, from, service, duration, sessions, total, pri
   }
 
   // Footer rule.
-  ctx.strokeStyle = 'rgba(18, 61, 45, .18)';
+  ctx.strokeStyle = theme.rule;
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.moveTo(112, 800);
@@ -759,7 +923,7 @@ function drawGiftCertificate({ to, from, service, duration, sessions, total, pri
   // Domain line so the gift can be traced back to the site.
   ctx.textAlign = 'left';
   ctx.direction = 'ltr';
-  ctx.fillStyle = 'rgba(18, 61, 45, .8)';
+  ctx.fillStyle = theme.domain;
   ctx.font = `700 30px ${sans}`;
   drawTracked(ctx, 'TAM.COM.RU', W / 2, 938, 3, 'center');
 
@@ -770,7 +934,7 @@ function drawGiftCertificate({ to, from, service, duration, sessions, total, pri
   ctx.beginPath();
   ctx.arc(sealX, sealY, 80, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#a9c46f';
+  ctx.strokeStyle = theme.sealRing;
   ctx.lineWidth = 2.4;
   ctx.setLineDash([3, 6]);
   ctx.beginPath();
@@ -804,6 +968,7 @@ if (giftCertificateForm) {
   let giftUrl = null;
   let giftHref = '';
   let giftStatusKey = '';
+  let giftRenderToken = 0;
 
   const setGiftStatus = (key) => {
     giftStatusKey = key;
@@ -863,14 +1028,15 @@ if (giftCertificateForm) {
     if (giftShare) giftShare.hidden = true;
   };
 
-  giftCertificateForm.addEventListener('submit', (event) => {
-    event.preventDefault();
+  const renderGiftCertificate = (reveal) => {
+    const token = ++giftRenderToken;
     const data = new FormData(giftCertificateForm);
     const to = String(data.get('to') || '').trim().slice(0, 40);
     const from = String(data.get('from') || '').trim().slice(0, 40);
     const date = parseInputDate(data.get('date'));
     const service = currentGiftService();
     const sessions = clampSessions(data.get('sessions'));
+    const template = currentGiftTemplate();
     const canvas = drawGiftCertificate({
       to,
       from,
@@ -879,7 +1045,8 @@ if (giftCertificateForm) {
       sessions,
       total: service.price * sessions,
       priceFrom: service.from,
-      date
+      date,
+      template
     });
 
     // Show the picture first: in-app browsers (Telegram, Instagram) and iOS
@@ -889,14 +1056,17 @@ if (giftCertificateForm) {
     if (giftImage) giftImage.src = canvas.toDataURL('image/png');
     if (giftResult) {
       giftResult.hidden = false;
-      giftResult.focus({ preventScroll: true });
-      giftResult.scrollIntoView({
-        block: 'nearest',
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
-      });
+      if (reveal) {
+        giftResult.focus({ preventScroll: true });
+        giftResult.scrollIntoView({
+          block: 'nearest',
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+        });
+      }
     }
 
     const finalizeGiftFile = (blob) => {
+      if (token !== giftRenderToken) return;
       if (blob) {
         giftFile = new File([blob], 'tamer-gift-certificate.png', { type: 'image/png' });
         giftUrl = URL.createObjectURL(blob);
@@ -914,6 +1084,18 @@ if (giftCertificateForm) {
     };
     if (canvas.toBlob) canvas.toBlob(finalizeGiftFile, 'image/png');
     else finalizeGiftFile(null);
+  };
+
+  giftCertificateForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    renderGiftCertificate(true);
+  });
+
+  // Changing the design refreshes an already visible certificate right away.
+  giftTemplateInputs.forEach((input) => {
+    input.addEventListener('change', () => {
+      if (giftResult && !giftResult.hidden) renderGiftCertificate(false);
+    });
   });
 
   giftShare?.addEventListener('click', async () => {
@@ -991,7 +1173,10 @@ if (giftCertificateForm) {
   if (giftDateInput && !giftDateInput.value) giftDateInput.value = toDateInputValue(new Date());
 
   buildGiftServices();
-  window.refreshGiftForm = buildGiftServices;
+  window.refreshGiftForm = () => {
+    buildGiftServices();
+    if (giftResult && !giftResult.hidden) renderGiftCertificate(false);
+  };
   window.refreshGiftStatus = () => { if (giftStatusKey) setGiftStatus(giftStatusKey); };
 }
 
