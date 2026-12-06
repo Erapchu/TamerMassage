@@ -32,8 +32,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="image" href="assets/session-poster.webp" fetchpriority="high">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Prata&display=swap">
-  <script src="theme.js?v=20261260"></script>
-  <link rel="stylesheet" href="styles.css?v=20261260">
+  <script src="theme.js?v=20261261"></script>
+  <link rel="stylesheet" href="styles.css?v=20261261">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -303,7 +303,7 @@
         <p>Ваш отзыв важен для нас</p>
         <div class="feedback-cta-actions">
           <figure class="feedback-qr">
-            <img src="assets/vk-qr.svg?v=20261260" alt="QR-код на страницу VK с отзывами" width="112" height="112" decoding="async">
+            <img src="assets/vk-qr.svg?v=20261261" alt="QR-код на страницу VK с отзывами" width="112" height="112" decoding="async">
             <figcaption>Наведите камеру,<br>чтобы открыть VK</figcaption>
           </figure>
           <a class="button button-primary feedback-cta-button" href="https://vk.ru/id562836020" target="_blank" rel="noopener noreferrer">Оставить отзыв в VK <span aria-hidden="true">↗</span></a>
@@ -665,8 +665,46 @@
       </div>
     </section>
 
+    <section class="safety section" id="safety" aria-labelledby="safety-title">
+      <div class="section-label"><span>07</span> Безопасность</div>
+      <div class="safety-head" data-reveal>
+        <div>
+          <p class="eyebrow">Перед записью</p>
+          <h2 id="safety-title">Массаж помогает,<br>когда он уместен.</h2>
+        </div>
+        <p class="safety-intro">Отметьте пункты, которые относятся к вам. Это не диагностика — короткая проверка, чтобы сеанс был безопасным и полезным.</p>
+      </div>
+      <div class="safety-grid">
+        <div class="safety-checklist" data-safety-checklist data-reveal>
+          <fieldset>
+            <legend>Есть ли что-то из этого?</legend>
+            <div class="safety-list">
+              <label class="safety-item"><input type="checkbox" name="safety" value="fever"><span class="safety-box" aria-hidden="true"></span><span class="safety-item-text">Высокая температура или острое воспаление</span></label>
+              <label class="safety-item"><input type="checkbox" name="safety" value="wounds"><span class="safety-box" aria-hidden="true"></span><span class="safety-item-text">Открытые раны, свежие травмы, кровотечения</span></label>
+              <label class="safety-item"><input type="checkbox" name="safety" value="cancer"><span class="safety-box" aria-hidden="true"></span><span class="safety-item-text">Онкология в активной фазе</span></label>
+              <label class="safety-item"><input type="checkbox" name="safety" value="vascular"><span class="safety-box" aria-hidden="true"></span><span class="safety-item-text">Тромбоз и острые сосудистые состояния</span></label>
+              <label class="safety-item"><input type="checkbox" name="safety" value="skin"><span class="safety-box" aria-hidden="true"></span><span class="safety-item-text">Грибковые и гнойничковые заболевания кожи</span></label>
+              <label class="safety-item"><input type="checkbox" name="safety" value="pregnancy"><span class="safety-box" aria-hidden="true"></span><span class="safety-item-text">Беременность — только после согласования с врачом</span></label>
+              <label class="safety-item"><input type="checkbox" name="safety" value="surgery"><span class="safety-box" aria-hidden="true"></span><span class="safety-item-text">Недавняя операция или перелом</span></label>
+            </div>
+          </fieldset>
+          <div class="safety-actions">
+            <span class="safety-count" data-safety-count aria-live="polite">Отмечено: 0 из 7</span>
+            <button type="button" class="safety-reset" data-safety-reset hidden>Сбросить выбор</button>
+          </div>
+        </div>
+        <aside class="safety-result" data-safety-result data-state="empty" data-reveal>
+          <p class="safety-result-kicker" data-safety-kicker>Проверка пройдена</p>
+          <p class="safety-result-title" data-safety-title role="status" aria-live="polite">Явных противопоказаний нет</p>
+          <p class="safety-result-text" data-safety-text>Если ни один пункт не относится к вам, можно выбирать время. Если сомневаетесь — напишите Тамеру, он подскажет.</p>
+          <a class="button button-primary safety-cta" href="https://t.me/Tamelmawardy" target="_blank" rel="noopener noreferrer">Спросить в Telegram <span aria-hidden="true">↗</span></a>
+          <p class="safety-note">Это не медицинская консультация. При сомнениях сначала обратитесь к своему врачу — а Тамер подскажет, когда можно вернуться к массажу.</p>
+        </aside>
+      </div>
+    </section>
+
     <section class="faq section" id="faq" aria-labelledby="faq-title">
-      <div class="section-label"><span>07</span> Вопросы и ответы</div>
+      <div class="section-label"><span>08</span> Вопросы и ответы</div>
       <div class="faq-head" data-reveal>
         <div>
           <p class="eyebrow">Перед первым визитом</p>
@@ -832,7 +870,7 @@
     <a class="quick-actions-btn quick-actions-max" href="https://max.ru/u/f9LHodD0cOLDI2wrZfigZPBUtih61NG9aYY1iOvPqY6wb19BAAxeo-qLFcI" target="_blank" rel="noopener noreferrer"><span class="quick-actions-mark" aria-hidden="true">M</span>MAX</a>
   </div>
 
-  <script src="translations.js?v=20261260"></script>
-  <script src="script.js?v=20261260"></script>
+  <script src="translations.js?v=20261261"></script>
+  <script src="script.js?v=20261261"></script>
 </body>
 </html>

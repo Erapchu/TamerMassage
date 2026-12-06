@@ -1857,4 +1857,87 @@ if (quickActions && heroSection) {
   updateQuickActions();
 }
 
+// Interactive contraindications checklist: a short self-check before booking.
+// It never diagnoses anything; it only points to a doctor when needed.
+const safetyChecklist = document.querySelector('[data-safety-checklist]');
+if (safetyChecklist) {
+  const safetyInputs = [...safetyChecklist.querySelectorAll('input[type="checkbox"]')];
+  const safetyReset = safetyChecklist.querySelector('[data-safety-reset]');
+  const safetyCount = safetyChecklist.querySelector('[data-safety-count]');
+  const safetyResult = document.querySelector('[data-safety-result]');
+  const safetyKicker = safetyResult?.querySelector('[data-safety-kicker]');
+  const safetyTitle = safetyResult?.querySelector('[data-safety-title]');
+  const safetyText = safetyResult?.querySelector('[data-safety-text]');
+
+  const safetyPlural = (count, one, few, many) => {
+    const mod10 = count % 10;
+    const mod100 = count % 100;
+    if (mod10 === 1 && mod100 !== 11) return one;
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+    return many;
+  };
+
+  const safetyMessages = {
+    ru: {
+      count: (checked, total) => `Отмечено: ${checked} из ${total}`,
+      kickerEmpty: 'Проверка пройдена',
+      titleEmpty: 'Явных противопоказаний нет',
+      textEmpty: 'Если ни один пункт не относится к вам, можно выбирать время. Если сомневаетесь — напишите Тамеру, он подскажет.',
+      kickerCaution: 'Нужно согласование',
+      titleCaution: 'Сначала — к врачу',
+      textCaution: (checked, total) => `Вы отметили ${checked} ${safetyPlural(checked, 'пункт', 'пункта', 'пунктов')} из ${total}. При этих состояниях сеанс не проводится или требует согласования с врачом. Напишите Тамеру: он подскажет, когда можно вернуться к массажу.`
+    },
+    en: {
+      count: (checked, total) => `Selected: ${checked} of ${total}`,
+      kickerEmpty: 'Check complete',
+      titleEmpty: 'No obvious contraindications',
+      textEmpty: 'If none of these apply to you, you can pick a time. If you are unsure, message Tamer and he will advise.',
+      kickerCaution: 'Needs approval',
+      titleCaution: 'See your doctor first',
+      textCaution: (checked, total) => `You selected ${checked} ${checked === 1 ? 'item' : 'items'} of ${total}. In these cases a session is not held or needs your doctor’s approval. Message Tamer and he will tell you when you can return to massage.`
+    },
+    ar: {
+      count: (checked, total) => `المحدد: ${checked} من ${total}`,
+      kickerEmpty: 'تمت المراجعة',
+      titleEmpty: 'لا توجد موانع واضحة',
+      textEmpty: 'إذا لم ينطبق عليك أي بند، يمكنك اختيار الوقت. وإذا كنت متردداً، راسل تامر وسينصحك.',
+      kickerCaution: 'يلزم استشارة',
+      titleCaution: 'راجع الطبيب أولاً',
+      textCaution: (checked, total) => `حددت ${checked} من ${total}. في هذه الحالات لا تُجرى الجلسة أو تحتاج إلى موافقة الطبيب. راسل تامر وسيخبرك متى يمكنك العودة إلى التدليك.`
+    }
+  };
+
+  const safetyLanguage = () => {
+    const language = document.documentElement.lang;
+    return ['ru', 'en', 'ar'].includes(language) ? language : 'ru';
+  };
+
+  const refreshSafety = () => {
+    const checked = safetyInputs.filter((input) => input.checked).length;
+    const total = safetyInputs.length;
+    const copy = safetyMessages[safetyLanguage()];
+    safetyInputs.forEach((input) => {
+      input.closest('.safety-item')?.classList.toggle('is-checked', input.checked);
+    });
+    if (safetyCount) safetyCount.textContent = copy.count(checked, total);
+    if (safetyReset) safetyReset.hidden = checked === 0;
+    if (!safetyResult) return;
+    const caution = checked > 0;
+    safetyResult.dataset.state = caution ? 'caution' : 'empty';
+    if (safetyKicker) safetyKicker.textContent = caution ? copy.kickerCaution : copy.kickerEmpty;
+    if (safetyTitle) safetyTitle.textContent = caution ? copy.titleCaution : copy.titleEmpty;
+    if (safetyText) safetyText.textContent = caution ? copy.textCaution(checked, total) : copy.textEmpty;
+  };
+
+  safetyInputs.forEach((input) => input.addEventListener('change', refreshSafety));
+  safetyReset?.addEventListener('click', () => {
+    safetyInputs.forEach((input) => { input.checked = false; });
+    refreshSafety();
+    safetyInputs[0]?.focus();
+  });
+
+  window.refreshSafety = refreshSafety;
+  refreshSafety();
+}
+
 document.querySelector('#year').textContent = new Date().getFullYear();
