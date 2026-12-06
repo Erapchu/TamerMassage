@@ -548,6 +548,16 @@ html[lang="ar"] .booking-form-status { font-family: Tahoma, Arial, sans-serif; l
 .booking-times { display: flex; flex-wrap: wrap; gap: 8px; }
 .booking-times-hint { color: rgba(255,255,255,.62); font-size: .78rem; font-weight: 500; letter-spacing: normal; text-transform: none; }
 .booking-timezone { margin: 8px 0 0; color: rgba(255,255,255,.62); font-size: .74rem; font-weight: 500; letter-spacing: normal; text-transform: none; }
+.booking-calendar { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.18); }
+.booking-calendar[hidden] { display: none; }
+.booking-calendar-summary { margin: 0 0 10px; color: white; font-size: .86rem; font-weight: 600; line-height: 1.5; letter-spacing: normal; text-transform: none; }
+.booking-calendar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.booking-calendar-download { min-height: 44px; padding: 0 18px; gap: 10px; font-size: .8rem; }
+.booking-calendar-google { color: var(--lime); font-size: .78rem; font-weight: 700; letter-spacing: normal; text-transform: none; text-underline-offset: 3px; }
+.booking-calendar-download:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; border-radius: 999px; }
+.booking-calendar-google:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; border-radius: 6px; }
+.booking-calendar-google:hover { color: white; }
+.booking-calendar-note { margin: 10px 0 0; color: rgba(255,255,255,.62); font-size: .7rem; font-weight: 500; line-height: 1.5; letter-spacing: normal; text-transform: none; }
 .booking-time { min-width: 62px; padding: 9px 14px; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; background: rgba(255,255,255,.06); color: white; font-family: inherit; font-size: .86rem; font-weight: 600; letter-spacing: normal; text-transform: none; font-variant-numeric: tabular-nums; cursor: pointer; transition: background .2s ease, border-color .2s ease, color .2s ease; }
 .booking-time[aria-pressed="true"] { border-color: var(--lime); background: var(--lime); color: var(--forest-deep); }
 .booking-day:hover, .booking-time:hover { border-color: rgba(216,230,164,.7); }
@@ -728,6 +738,9 @@ html.has-js [data-reveal].is-revealed { opacity: 1; transform: none; }
   .booking-form { padding: 20px 18px; }
   .booking-form-grid { grid-template-columns: 1fr; }
   .booking-form-actions .button { flex: 1 1 100%; justify-content: center; }
+  .booking-calendar-actions { align-items: stretch; flex-direction: column; }
+  .booking-calendar-download { width: 100%; }
+  .booking-calendar-google { text-align: center; }
   .contact-orbit { justify-self: center; width: 260px; }
   footer { padding: 32px 0; grid-template-columns: 1fr auto; gap: 20px; }
   footer > p:first-of-type { display: none; }

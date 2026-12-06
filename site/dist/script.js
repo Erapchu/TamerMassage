@@ -1188,6 +1188,10 @@ const bookingDays = document.querySelector('[data-booking-days]');
 const bookingTimes = document.querySelector('[data-booking-times]');
 const bookingDateInput = document.querySelector('[data-booking-date]');
 const bookingTimeInput = document.querySelector('[data-booking-time]');
+const bookingCalendar = document.querySelector('[data-booking-calendar]');
+const bookingCalendarSummary = document.querySelector('[data-booking-calendar-summary]');
+const bookingCalendarDownload = document.querySelector('[data-booking-calendar-download]');
+const bookingCalendarGoogle = document.querySelector('[data-booking-calendar-google]');
 
 // Slots always follow the studio's clock, not the visitor's device.
 const BOOKING_TIME_ZONE = 'Europe/Moscow';
@@ -1473,6 +1477,11 @@ function buildBookingDays() {
   const stillOpen = days.some((day) => toDateInputValue(day) === previousDate);
   if (bookingDateInput) bookingDateInput.value = stillOpen ? previousDate : '';
   if (bookingTimeInput && !stillOpen) bookingTimeInput.value = '';
+  // Availability can arrive after a time was picked; drop it if it is now closed.
+  if (bookingTimeInput?.value && bookingDateInput?.value
+    && !bookingSlotsFor(parseInputDate(bookingDateInput.value)).includes(bookingTimeInput.value)) {
+    bookingTimeInput.value = '';
+  }
 
   bookingDays.replaceChildren(...days.map((day) => {
     const value = toDateInputValue(day);
@@ -1492,6 +1501,7 @@ function buildBookingDays() {
   }));
 
   renderBookingTimes(bookingDateInput?.value || '', bookingTimeInput?.value || '');
+  updateBookingCalendar();
 }
 
 const bookingMessages = {
@@ -1524,6 +1534,186 @@ const bookingMessages = {
   }
 };
 
+const bookingCalendarMessages = {
+  ru: {
+    summary: 'Массаж у Тамера',
+    description: 'Предварительная заявка с сайта. Время подтвердим в переписке.',
+    service: 'Услуга',
+    duration: 'Продолжительность',
+    address: 'Адрес',
+    reminder: 'Напоминание о сеансе',
+    downloaded: 'Файл календаря скачан. Время подтвердим в переписке.'
+  },
+  en: {
+    summary: 'Massage with Tamer',
+    description: 'Tentative request from the website. We will confirm the time in chat.',
+    service: 'Service',
+    duration: 'Duration',
+    address: 'Address',
+    reminder: 'Session reminder',
+    downloaded: 'Calendar file downloaded. We will confirm the time in chat.'
+  },
+  ar: {
+    summary: 'تدليك مع تامر',
+    description: 'طلب مبدئي من الموقع. سنؤكد الوقت في المحادثة.',
+    service: 'الخدمة',
+    duration: 'المدة',
+    address: 'العنوان',
+    reminder: 'تذكير بالجلسة',
+    downloaded: 'تم تنزيل ملف التقويم. سنؤكد الوقت في المحادثة.'
+  }
+};
+
+function bookingCalendarMessage() {
+  const language = document.documentElement.lang || 'ru';
+  return bookingCalendarMessages[language] || bookingCalendarMessages.ru;
+}
+
+function bookingAddress() {
+  return `${translate('Комендантский проспект')}, ${translate('Санкт-Петербург')}`;
+}
+
+function bookingSelectedService() {
+  const services = giftServices();
+  const index = Number(bookingServiceSelect?.value || 0);
+  const service = services[index] || services[0] || { name: '', duration: '' };
+  const minutesMatch = String(service.duration).match(/\d+/);
+  return {
+    name: service.name,
+    duration: service.duration,
+    minutes: minutesMatch ? Number(minutesMatch[0]) : 60
+  };
+}
+
+// Moscow is UTC+3 all year, so a precise UTC event works in every calendar app.
+function bookingUtcDate(date, time) {
+  const [hour, minute] = String(time).split(':').map(Number);
+  return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), hour - 3, minute || 0));
+}
+
+function bookingCalendarData() {
+  const dateValue = bookingDateInput?.value || '';
+  const time = bookingTimeInput?.value || '';
+  if (!dateValue || !time) return null;
+  const date = parseInputDate(dateValue);
+  const service = bookingSelectedService();
+  const start = bookingUtcDate(date, time);
+  const end = new Date(start.getTime() + service.minutes * 60000);
+  return { dateValue, time, date, service, start, end };
+}
+
+function icsDateTime(date) {
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}T${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}00Z`;
+}
+
+function icsEscape(value) {
+  return String(value)
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/,/g, '\\,')
+    .replace(/;/g, '\\;');
+}
+
+// RFC 5545 folds long lines at 75 octets; continuation lines start with a space.
+function foldIcsLine(line) {
+  const encoder = new TextEncoder();
+  let result = '';
+  let current = '';
+  let limit = 75;
+  for (const char of line) {
+    if (encoder.encode(current + char).length > limit) {
+      result += `${current}\r\n `;
+      current = char;
+      limit = 74;
+    } else {
+      current += char;
+    }
+  }
+  return result + current;
+}
+
+function bookingCalendarCopy(data) {
+  const copy = bookingCalendarMessage();
+  const address = bookingAddress();
+  const summary = data.service.name ? `${copy.summary} — ${data.service.name}` : copy.summary;
+  const description = [
+    copy.description,
+    data.service.name ? `${copy.service}: ${data.service.name}` : '',
+    data.service.duration ? `${copy.duration}: ${data.service.duration}` : '',
+    `${copy.address}: ${address}`
+  ].filter(Boolean).join('\n');
+  return { copy, summary, description, address };
+}
+
+function bookingIcsFile(data) {
+  const { copy, summary, description, address } = bookingCalendarCopy(data);
+  const uid = `tamer-${data.dateValue.replace(/-/g, '')}-${data.time.replace(':', '')}-${data.service.minutes}@tam.com.ru`;
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Tamer Massage//Booking//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTAMP:${icsDateTime(new Date())}`,
+    `DTSTART:${icsDateTime(data.start)}`,
+    `DTEND:${icsDateTime(data.end)}`,
+    `SUMMARY:${icsEscape(summary)}`,
+    `DESCRIPTION:${icsEscape(description)}`,
+    `LOCATION:${icsEscape(address)}`,
+    'STATUS:TENTATIVE',
+    'TRANSP:OPAQUE',
+    'BEGIN:VALARM',
+    'TRIGGER:-PT2H',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${icsEscape(copy.reminder)}`,
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ];
+  const ics = `\uFEFF${lines.map(foldIcsLine).join('\r\n')}\r\n`;
+  return {
+    blob: new Blob([ics], { type: 'text/calendar;charset=utf-8' }),
+    filename: `tamer-massage-${data.dateValue}-${data.time.replace(':', '')}.ics`
+  };
+}
+
+function bookingGoogleCalendarUrl(data) {
+  const { summary, description, address } = bookingCalendarCopy(data);
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: summary,
+    dates: `${icsDateTime(data.start)}/${icsDateTime(data.end)}`,
+    details: description,
+    location: address
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+function updateBookingCalendar() {
+  if (!bookingCalendar) return;
+  const data = bookingCalendarData();
+  if (!data) {
+    bookingCalendar.hidden = true;
+    return;
+  }
+  if (bookingCalendarSummary) {
+    const dateText = new Intl.DateTimeFormat(bookingLocale(), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long'
+    }).format(data.date);
+    const duration = data.service.duration ? ` (${data.service.duration})` : '';
+    bookingCalendarSummary.textContent = [dateText, data.time, `${data.service.name}${duration}`]
+      .filter(Boolean)
+      .join(' · ');
+  }
+  if (bookingCalendarGoogle) bookingCalendarGoogle.href = bookingGoogleCalendarUrl(data);
+  bookingCalendar.hidden = false;
+}
+
 function buildBookingServices() {
   if (!bookingServiceSelect) return;
   const previous = bookingServiceSelect.selectedIndex;
@@ -1546,6 +1736,7 @@ bookingDays?.addEventListener('click', (event) => {
     dayButton.setAttribute('aria-pressed', String(dayButton === button));
   });
   renderBookingTimes(button.dataset.slotDate, '');
+  updateBookingCalendar();
 });
 
 bookingTimes?.addEventListener('click', (event) => {
@@ -1555,7 +1746,10 @@ bookingTimes?.addEventListener('click', (event) => {
   bookingTimes.querySelectorAll('[data-slot-time]').forEach((timeButton) => {
     timeButton.setAttribute('aria-pressed', String(timeButton === button));
   });
+  updateBookingCalendar();
 });
+
+bookingServiceSelect?.addEventListener('change', updateBookingCalendar);
 
 const bookingStatus = document.querySelector('[data-booking-status]');
 const bookingCopy = document.querySelector('[data-booking-copy]');
@@ -1631,6 +1825,22 @@ if (bookingForm) {
   buildBookingServices();
   buildBookingDays();
   loadBookingAvailability();
+
+  bookingCalendarDownload?.addEventListener('click', () => {
+    const data = bookingCalendarData();
+    if (!data) return;
+    const file = bookingIcsFile(data);
+    const url = URL.createObjectURL(file.blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = file.filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setBookingStatus(bookingCalendarMessage().downloaded);
+  });
+
   window.refreshBookingForm = () => {
     buildBookingServices();
     buildBookingDays();
@@ -1808,6 +2018,7 @@ if (quizSection) {
       const match = [...bookingServiceSelect.options]
         .find((option) => option.textContent.split(' — ')[0].trim() === target);
       if (match) bookingServiceSelect.value = match.value;
+      updateBookingCalendar();
     }
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     bookingForm.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
