@@ -187,6 +187,7 @@ const translationRows = [
   ['Время', 'Time', 'الوقت'],
   ['Сначала выберите день', 'Choose a day first', 'اختر اليوم أولاً'],
   ['На этот день окон нет', 'No slots left on this day', 'لا توجد مواعيد متاحة في هذا اليوم'],
+  ['Время указано по Москве', 'Times are shown in Moscow time', 'الأوقات بتوقيت موسكو'],
   ['Комментарий', 'Comment', 'ملاحظة'],
   ['Что беспокоит или пожелания', 'What bothers you, or any requests', 'ما الذي يزعجك أو أي طلبات'],
   ['Отправить в WhatsApp', 'Send via WhatsApp', 'أرسل عبر واتساب'],

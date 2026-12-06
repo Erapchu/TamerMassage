@@ -1189,6 +1189,37 @@ const bookingTimes = document.querySelector('[data-booking-times]');
 const bookingDateInput = document.querySelector('[data-booking-date]');
 const bookingTimeInput = document.querySelector('[data-booking-time]');
 
+// Slots always follow the studio's clock, not the visitor's device.
+const BOOKING_TIME_ZONE = 'Europe/Moscow';
+
+function bookingMoscowParts(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: BOOKING_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).formatToParts(date).reduce((result, part) => {
+    result[part.type] = part.value;
+    return result;
+  }, {});
+  return {
+    year: Number(parts.year),
+    month: Number(parts.month),
+    day: Number(parts.day),
+    hour: Number(parts.hour) % 24,
+    minute: Number(parts.minute)
+  };
+}
+
+// Local midnight that stands for today's calendar date in Moscow.
+function bookingMoscowToday() {
+  const today = bookingMoscowParts();
+  return new Date(today.year, today.month - 1, today.day);
+}
+
 // Tamer's slot rules: two-hour steps, a short Friday and a late Sunday.
 function bookingHoursFor(date) {
   const day = date.getDay();
@@ -1198,17 +1229,123 @@ function bookingHoursFor(date) {
   return ['12:00', '14:00', '16:00', '18:00', '20:00', '22:00'];
 }
 
-// Today only keeps slots that are still ahead; other days show every slot.
+// Availability comes from the public "DAILY SCHEDULE" sheet: an x in a
+// date/time cell hides that slot on the site. Uncovered dates keep all slots.
+const BOOKING_SHEET_ID = '1jD32k3isBERR-9ZIMFhBuPJ7UiHkgnLj7tBTrqVXW9c';
+const BOOKING_SHEET_URL = `https://docs.google.com/spreadsheets/d/${BOOKING_SHEET_ID}/export?format=csv`;
+let bookingAvailability = null;
+let bookingAvailabilityState = 'idle';
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let quoted = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (quoted) {
+      if (char === '"' && text[index + 1] === '"') { cell += '"'; index += 1; }
+      else if (char === '"') quoted = false;
+      else cell += char;
+    } else if (char === '"') quoted = true;
+    else if (char === ',') { row.push(cell); cell = ''; }
+    else if (char === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (char !== '\r') cell += char;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+function parseSheetDate(value, reference) {
+  const match = String(value).trim().match(/^(\d{1,2})\/(\d{1,2})$/);
+  if (!match) return '';
+  const date = new Date(reference.getFullYear(), Number(match[1]) - 1, Number(match[2]));
+  // A sheet still showing December dates in January belongs to the next year.
+  if (date.getTime() < reference.getTime() - 1000 * 60 * 60 * 24 * 180) {
+    date.setFullYear(date.getFullYear() + 1);
+  }
+  return toDateInputValue(date);
+}
+
+function parseSheetTime(value) {
+  const match = String(value).trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  if (!match) return '';
+  let hour = Number(match[1]);
+  const minute = match[2];
+  const meridiem = (match[3] || '').toUpperCase();
+  if (meridiem === 'AM' && hour === 12) hour = 0;
+  if (meridiem === 'PM' && hour < 12) hour += 12;
+  return `${String(hour).padStart(2, '0')}:${minute}`;
+}
+
+function parseBookingAvailability(csv) {
+  const rows = parseCsv(csv);
+  const reference = bookingMoscowToday();
+  let dateRowIndex = -1;
+  let dateColumns = [];
+  for (let rowIndex = 0; rowIndex < rows.length; rowIndex += 1) {
+    const columns = rows[rowIndex]
+      .map((value, column) => ({ key: parseSheetDate(value, reference), column }))
+      .filter((entry) => entry.key);
+    if (columns.length >= 3) {
+      dateRowIndex = rowIndex;
+      dateColumns = columns;
+      break;
+    }
+  }
+  if (!dateColumns.length) return null;
+
+  const availability = new Map();
+  dateColumns.forEach(({ key }) => availability.set(key, new Set()));
+  for (let rowIndex = dateRowIndex + 1; rowIndex < rows.length; rowIndex += 1) {
+    const row = rows[rowIndex];
+    const time = parseSheetTime(row[1]);
+    if (!time) continue;
+    dateColumns.forEach(({ key, column }) => {
+      if (/^[xх✕×]$/i.test(String(row[column] || '').trim())) {
+        availability.get(key).add(time);
+      }
+    });
+  }
+  return availability;
+}
+
+async function loadBookingAvailability() {
+  if (bookingAvailabilityState === 'loading' || bookingAvailabilityState === 'ready') return;
+  bookingAvailabilityState = 'loading';
+  try {
+    const response = await fetch(`${BOOKING_SHEET_URL}&_=${Date.now()}`, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    bookingAvailability = parseBookingAvailability(await response.text());
+    bookingAvailabilityState = bookingAvailability ? 'ready' : 'error';
+  } catch (error) {
+    bookingAvailability = null;
+    bookingAvailabilityState = 'error';
+  }
+  buildBookingDays();
+}
+
+function bookingAvailabilityFor(date) {
+  if (bookingAvailabilityState !== 'ready' || !bookingAvailability) return null;
+  return bookingAvailability.get(toDateInputValue(date)) || null;
+}
+
+// Today only keeps slots that are still ahead in Moscow; other days show every
+// slot, minus anything the sheet marks with an x.
 function bookingSlotsFor(date) {
-  const now = new Date();
-  const hours = bookingHoursFor(date);
-  if (date.toDateString() !== now.toDateString()) return hours;
-  return hours.filter((slot) => {
-    const [hour, minute] = slot.split(':').map(Number);
-    const start = new Date(date);
-    start.setHours(hour, minute, 0, 0);
-    return start.getTime() > now.getTime();
-  });
+  let slots = bookingHoursFor(date);
+  const today = bookingMoscowToday();
+  if (toDateInputValue(date) === toDateInputValue(today)) {
+    const now = bookingMoscowParts();
+    const nowMinutes = now.hour * 60 + now.minute;
+    slots = slots.filter((slot) => {
+      const [hour, minute] = slot.split(':').map(Number);
+      return hour * 60 + minute > nowMinutes;
+    });
+  }
+  const unavailable = bookingAvailabilityFor(date);
+  if (unavailable) slots = slots.filter((slot) => !unavailable.has(slot));
+  return slots;
 }
 
 function bookingLocale() {
@@ -1218,12 +1355,12 @@ function bookingLocale() {
   return 'ru-RU';
 }
 
-// The next week of open days, skipping Saturday and today's past slots.
+// The next two weeks of open days, skipping Saturday, past slots and days
+// the sheet marks as fully unavailable.
 function bookingOpenDays(count) {
   const days = [];
-  const cursor = new Date();
-  cursor.setHours(0, 0, 0, 0);
-  for (let step = 0; step < 21 && days.length < count; step += 1) {
+  const cursor = bookingMoscowToday();
+  for (let step = 0; step < 40 && days.length < count; step += 1) {
     if (bookingSlotsFor(cursor).length) days.push(new Date(cursor));
     cursor.setDate(cursor.getDate() + 1);
   }
@@ -1261,7 +1398,7 @@ function buildBookingDays() {
   const locale = bookingLocale();
   const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' });
   const dateFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
-  const days = bookingOpenDays(7);
+  const days = bookingOpenDays(15);
   const previousDate = bookingDateInput?.value || '';
   const stillOpen = days.some((day) => toDateInputValue(day) === previousDate);
   if (bookingDateInput) bookingDateInput.value = stillOpen ? previousDate : '';
@@ -1423,6 +1560,7 @@ if (bookingForm) {
 
   buildBookingServices();
   buildBookingDays();
+  loadBookingAvailability();
   window.refreshBookingForm = () => {
     buildBookingServices();
     buildBookingDays();

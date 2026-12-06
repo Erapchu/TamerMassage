@@ -507,6 +507,7 @@ html[lang="ar"] .booking-form-status { font-family: Tahoma, Arial, sans-serif; l
 .booking-times-label { margin-top: 6px; }
 .booking-times { display: flex; flex-wrap: wrap; gap: 8px; }
 .booking-times-hint { color: rgba(255,255,255,.62); font-size: .78rem; font-weight: 500; letter-spacing: normal; text-transform: none; }
+.booking-timezone { margin: 8px 0 0; color: rgba(255,255,255,.62); font-size: .74rem; font-weight: 500; letter-spacing: normal; text-transform: none; }
 .booking-time { min-width: 62px; padding: 9px 14px; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; background: rgba(255,255,255,.06); color: white; font-family: inherit; font-size: .86rem; font-weight: 600; letter-spacing: normal; text-transform: none; font-variant-numeric: tabular-nums; cursor: pointer; transition: background .2s ease, border-color .2s ease, color .2s ease; }
 .booking-time[aria-pressed="true"] { border-color: var(--lime); background: var(--lime); color: var(--forest-deep); }
 .booking-day:hover, .booking-time:hover { border-color: rgba(216,230,164,.7); }
