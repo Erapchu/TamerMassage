@@ -1229,10 +1229,11 @@ function bookingHoursFor(date) {
   return ['12:00', '14:00', '16:00', '18:00', '20:00', '22:00'];
 }
 
-// Availability comes from the public "DAILY SCHEDULE" sheet: an x in a
-// date/time cell hides that slot on the site. Uncovered dates keep all slots.
+// Availability comes from the public "DAILY SCHEDULE" tabs, one per week:
+// an x in a date/time cell hides that slot. Uncovered dates keep all slots.
 const BOOKING_SHEET_ID = '1jD32k3isBERR-9ZIMFhBuPJ7UiHkgnLj7tBTrqVXW9c';
-const BOOKING_SHEET_URL = `https://docs.google.com/spreadsheets/d/${BOOKING_SHEET_ID}/export?format=csv`;
+const BOOKING_SHEET_VIEW_URL = `https://docs.google.com/spreadsheets/d/${BOOKING_SHEET_ID}/htmlview`;
+const BOOKING_SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${BOOKING_SHEET_ID}/export?format=csv`;
 let bookingAvailability = null;
 let bookingAvailabilityState = 'idle';
 
@@ -1257,11 +1258,13 @@ function parseCsv(text) {
 }
 
 function parseSheetDate(value, reference) {
-  const match = String(value).trim().match(/^(\d{1,2})\/(\d{1,2})$/);
+  const match = String(value).trim().match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);
   if (!match) return '';
-  const date = new Date(reference.getFullYear(), Number(match[1]) - 1, Number(match[2]));
+  let year = match[3] ? Number(match[3]) : reference.getFullYear();
+  if (year < 100) year += 2000;
+  const date = new Date(year, Number(match[1]) - 1, Number(match[2]));
   // A sheet still showing December dates in January belongs to the next year.
-  if (date.getTime() < reference.getTime() - 1000 * 60 * 60 * 24 * 180) {
+  if (!match[3] && date.getTime() < reference.getTime() - 1000 * 60 * 60 * 24 * 180) {
     date.setFullYear(date.getFullYear() + 1);
   }
   return toDateInputValue(date);
@@ -1278,7 +1281,7 @@ function parseSheetTime(value) {
   return `${String(hour).padStart(2, '0')}:${minute}`;
 }
 
-function parseBookingAvailability(csv) {
+function parseBookingTab(csv) {
   const rows = parseCsv(csv);
   const reference = bookingMoscowToday();
   let dateRowIndex = -1;
@@ -1310,18 +1313,85 @@ function parseBookingAvailability(csv) {
   return availability;
 }
 
+function mergeBookingAvailability(target, source) {
+  if (!source) return;
+  source.forEach((times, date) => {
+    const entry = target.get(date) || new Set();
+    times.forEach((time) => entry.add(time));
+    target.set(date, entry);
+  });
+}
+
+// The spreadsheet holds one tab per week. Discover them from the public
+// HTML view so new weeks are picked up without touching the site.
+function parseBookingSheetTabs(html) {
+  const tabs = [];
+  const pattern = /items\.push\(\{name:\s*"((?:[^"\\]|\\.)*)"[\s\S]*?gid:\s*"(\d+)"/g;
+  let match;
+  while ((match = pattern.exec(html))) {
+    const name = match[1]
+      .replace(/\\x3d/g, '=')
+      .replace(/\\"/g, '"')
+      .replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ')
+      .trim();
+    tabs.push({ name, gid: match[2] });
+  }
+  return tabs;
+}
+
+function bookingTabsToLoad(tabs, reference) {
+  const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long' });
+  const monthKeys = [-1, 0, 1].map((offset) => monthFormat.format(
+    new Date(reference.getFullYear(), reference.getMonth() + offset, 1)
+  ).toLowerCase());
+  const relevant = tabs.filter((tab) => monthKeys.some((key) => tab.name.toLowerCase().includes(key)));
+  // Unknown naming: keep the most recent tabs, which cover the coming weeks.
+  return (relevant.length ? relevant : tabs.slice(-20)).slice(0, 24);
+}
+
+function bookingSheetCsvUrl(gid) {
+  const suffix = gid ? `&gid=${encodeURIComponent(gid)}` : '';
+  return `${BOOKING_SHEET_CSV_URL}${suffix}&_=${Date.now()}`;
+}
+
+async function fetchBookingAvailability() {
+  const reference = bookingMoscowToday();
+  const view = await fetch(`${BOOKING_SHEET_VIEW_URL}?_=${Date.now()}`, { cache: 'no-store' });
+  if (!view.ok) throw new Error(`HTTP ${view.status}`);
+  const tabs = bookingTabsToLoad(parseBookingSheetTabs(await view.text()), reference);
+  if (!tabs.length) throw new Error('No tabs');
+  const csvs = await Promise.all(tabs.map(async (tab) => {
+    try {
+      const response = await fetch(bookingSheetCsvUrl(tab.gid), { cache: 'no-store' });
+      return response.ok ? await response.text() : '';
+    } catch (error) {
+      return '';
+    }
+  }));
+  const availability = new Map();
+  csvs.forEach((csv) => mergeBookingAvailability(availability, parseBookingTab(csv)));
+  return availability.size ? availability : null;
+}
+
 async function loadBookingAvailability() {
   if (bookingAvailabilityState === 'loading' || bookingAvailabilityState === 'ready') return;
   bookingAvailabilityState = 'loading';
   try {
-    const response = await fetch(`${BOOKING_SHEET_URL}&_=${Date.now()}`, { cache: 'no-store' });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    bookingAvailability = parseBookingAvailability(await response.text());
-    bookingAvailabilityState = bookingAvailability ? 'ready' : 'error';
+    bookingAvailability = await fetchBookingAvailability();
   } catch (error) {
     bookingAvailability = null;
-    bookingAvailabilityState = 'error';
   }
+  if (!bookingAvailability) {
+    // Fall back to the first tab so at least the current week still works.
+    try {
+      const response = await fetch(bookingSheetCsvUrl(), { cache: 'no-store' });
+      bookingAvailability = response.ok ? parseBookingTab(await response.text()) : null;
+    } catch (error) {
+      bookingAvailability = null;
+    }
+  }
+  bookingAvailabilityState = bookingAvailability ? 'ready' : 'error';
   buildBookingDays();
 }
 
