@@ -319,7 +319,11 @@ function updateServiceLinks() {
   serviceBookLinks.forEach((link) => {
     const card = link.closest('.service-card');
     const name = card?.querySelector('h3')?.textContent.trim() || '';
-    const duration = card?.querySelector('.service-price span')?.textContent.trim() || '';
+    const duration = [...new Set(
+      [...(card?.querySelectorAll('.service-price span') || [])]
+        .map((element) => element.textContent.trim())
+        .filter(Boolean)
+    )].join(' / ');
     link.href = `https://t.me/Tamelmawardy?text=${encodeURIComponent(build(name, duration))}`;
   });
   const buildGift = giftMessages[language] || giftMessages.ru;
@@ -383,20 +387,35 @@ function parseInputDate(value) {
 }
 
 function giftServices() {
-  return [...document.querySelectorAll('.service-card')].map((card) => {
+  return [...document.querySelectorAll('.service-card')].flatMap((card) => {
     const name = card.querySelector('h3')?.textContent.trim() || '';
-    const priceText = (card.querySelector('.service-price strong')?.textContent.trim() || '')
-      .replace(/(\d)[ \u00A0\u202F](?=\d)/g, '$1\u00A0');
-    const duration = card.querySelector('.service-price span')?.textContent.trim() || '';
-    return {
-      name,
-      duration,
-      priceText,
-      price: parsePrice(priceText),
-      // "from 3 500 ₽" carries words around the number; a fixed price does not.
-      from: !/^[\d\s\u00A0\u202F₽]+$/.test(priceText)
-    };
-  }).filter((service) => service.name);
+    if (!name) return [];
+    // A card can list several durations: every price row becomes its own option.
+    const rows = [...card.querySelectorAll('.service-price')].flatMap((block) => {
+      const chips = [...block.querySelectorAll('.service-price-row')];
+      return chips.length ? chips : [block];
+    });
+    return rows.map((row) => {
+      const priceText = (row.querySelector('strong')?.textContent.trim() || '')
+        .replace(/(\d)[ \u00A0\u202F](?=\d)/g, '$1\u00A0');
+      const duration = row.querySelector('span')?.textContent.trim() || '';
+      return {
+        name,
+        duration,
+        priceText,
+        price: parsePrice(priceText),
+        // "from 3 500 ₽" carries words around the number; a fixed price does not.
+        from: !/^[\d\s\u00A0\u202F₽]+$/.test(priceText)
+      };
+    }).filter((service) => service.priceText);
+  });
+}
+
+// Booking and gift dropdowns show the duration too, so three prices of one
+// service stay distinguishable.
+function serviceOptionText(service) {
+  const label = [service.name, service.duration].filter(Boolean).join(' — ');
+  return service.priceText ? `${label} · ${service.priceText}` : label;
 }
 
 function clampSessions(value) {
@@ -428,7 +447,7 @@ function buildGiftServices() {
   giftServiceSelect.replaceChildren(...services.map((service, index) => {
     const option = document.createElement('option');
     option.value = String(index);
-    option.textContent = service.priceText ? `${service.name} — ${service.priceText}` : service.name;
+    option.textContent = serviceOptionText(service);
     return option;
   }));
   giftServiceSelect.selectedIndex = Math.max(0, Math.min(previous, services.length - 1));
@@ -1721,7 +1740,7 @@ function buildBookingServices() {
   bookingServiceSelect.replaceChildren(...services.map((service, index) => {
     const option = document.createElement('option');
     option.value = String(index);
-    option.textContent = service.priceText ? `${service.name} — ${service.priceText}` : service.name;
+    option.textContent = serviceOptionText(service);
     return option;
   }));
   bookingServiceSelect.selectedIndex = Math.max(0, Math.min(previous, services.length - 1));

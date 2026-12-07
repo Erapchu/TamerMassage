@@ -211,6 +211,9 @@ body.lightbox-open { overflow: hidden; }
 .service-price { display: grid; justify-items: end; }
 .service-price strong { font-family: "Prata", Georgia, serif; font-size: 1.55rem; font-weight: 400; }
 .service-price span { color: rgba(255,255,255,.5); font-size: .75rem; }
+.service-price-list { gap: 8px; }
+.service-price-row { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; }
+.service-price-row strong { font-size: 1.15rem; }
 .price-note { margin: 20px 0 0; color: rgba(255,255,255,.55); font-size: .74rem; }
 
 .gift { width: 100%; max-width: none; padding-left: max(32px, calc((100vw - 1320px) / 2)); padding-right: max(32px, calc((100vw - 1320px) / 2)); background: var(--cream); }
@@ -685,6 +688,7 @@ html.has-js [data-reveal].is-revealed { opacity: 1; transform: none; }
   .tab-list { margin-right: -16px; padding-right: 16px; }
   .service-card { grid-template-columns: 34px 1fr; gap: 12px; padding: 24px 0; }
   .service-price { grid-column: 2; justify-items: start; margin-top: 8px; }
+  .service-price-row { justify-content: flex-start; }
   .gift { padding-left: 16px; padding-right: 16px; }
   .gift .section-label { margin-bottom: 30px; }
   .gift-head { grid-template-columns: 1fr; gap: 16px; }
