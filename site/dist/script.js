@@ -319,7 +319,11 @@ function updateServiceLinks() {
   serviceBookLinks.forEach((link) => {
     const card = link.closest('.service-card');
     const name = card?.querySelector('h3')?.textContent.trim() || '';
-    const duration = card?.querySelector('.service-price span')?.textContent.trim() || '';
+    const duration = [...new Set(
+      [...(card?.querySelectorAll('.service-price span') || [])]
+        .map((element) => element.textContent.trim())
+        .filter(Boolean)
+    )].join(' / ');
     link.href = `https://t.me/Tamelmawardy?text=${encodeURIComponent(build(name, duration))}`;
   });
   const buildGift = giftMessages[language] || giftMessages.ru;
@@ -383,20 +387,35 @@ function parseInputDate(value) {
 }
 
 function giftServices() {
-  return [...document.querySelectorAll('.service-card')].map((card) => {
+  return [...document.querySelectorAll('.service-card')].flatMap((card) => {
     const name = card.querySelector('h3')?.textContent.trim() || '';
-    const priceText = (card.querySelector('.service-price strong')?.textContent.trim() || '')
-      .replace(/(\d)[ \u00A0\u202F](?=\d)/g, '$1\u00A0');
-    const duration = card.querySelector('.service-price span')?.textContent.trim() || '';
-    return {
-      name,
-      duration,
-      priceText,
-      price: parsePrice(priceText),
-      // "from 3 500 ₽" carries words around the number; a fixed price does not.
-      from: !/^[\d\s\u00A0\u202F₽]+$/.test(priceText)
-    };
-  }).filter((service) => service.name);
+    if (!name) return [];
+    // A card can list several durations: every price row becomes its own option.
+    const rows = [...card.querySelectorAll('.service-price')].flatMap((block) => {
+      const chips = [...block.querySelectorAll('.service-price-row')];
+      return chips.length ? chips : [block];
+    });
+    return rows.map((row) => {
+      const priceText = (row.querySelector('strong')?.textContent.trim() || '')
+        .replace(/(\d)[ \u00A0\u202F](?=\d)/g, '$1\u00A0');
+      const duration = row.querySelector('span')?.textContent.trim() || '';
+      return {
+        name,
+        duration,
+        priceText,
+        price: parsePrice(priceText),
+        // "from 3 500 ₽" carries words around the number; a fixed price does not.
+        from: !/^[\d\s\u00A0\u202F₽]+$/.test(priceText)
+      };
+    }).filter((service) => service.priceText);
+  });
+}
+
+// Booking and gift dropdowns show the duration too, so three prices of one
+// service stay distinguishable.
+function serviceOptionText(service) {
+  const label = [service.name, service.duration].filter(Boolean).join(' — ');
+  return service.priceText ? `${label} · ${service.priceText}` : label;
 }
 
 function clampSessions(value) {
@@ -428,7 +447,7 @@ function buildGiftServices() {
   giftServiceSelect.replaceChildren(...services.map((service, index) => {
     const option = document.createElement('option');
     option.value = String(index);
-    option.textContent = service.priceText ? `${service.name} — ${service.priceText}` : service.name;
+    option.textContent = serviceOptionText(service);
     return option;
   }));
   giftServiceSelect.selectedIndex = Math.max(0, Math.min(previous, services.length - 1));
@@ -1188,6 +1207,41 @@ const bookingDays = document.querySelector('[data-booking-days]');
 const bookingTimes = document.querySelector('[data-booking-times]');
 const bookingDateInput = document.querySelector('[data-booking-date]');
 const bookingTimeInput = document.querySelector('[data-booking-time]');
+const bookingCalendar = document.querySelector('[data-booking-calendar]');
+const bookingCalendarSummary = document.querySelector('[data-booking-calendar-summary]');
+const bookingCalendarDownload = document.querySelector('[data-booking-calendar-download]');
+const bookingCalendarGoogle = document.querySelector('[data-booking-calendar-google]');
+
+// Slots always follow the studio's clock, not the visitor's device.
+const BOOKING_TIME_ZONE = 'Europe/Moscow';
+
+function bookingMoscowParts(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: BOOKING_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).formatToParts(date).reduce((result, part) => {
+    result[part.type] = part.value;
+    return result;
+  }, {});
+  return {
+    year: Number(parts.year),
+    month: Number(parts.month),
+    day: Number(parts.day),
+    hour: Number(parts.hour) % 24,
+    minute: Number(parts.minute)
+  };
+}
+
+// Local midnight that stands for today's calendar date in Moscow.
+function bookingMoscowToday() {
+  const today = bookingMoscowParts();
+  return new Date(today.year, today.month - 1, today.day);
+}
 
 // Tamer's slot rules: two-hour steps, a short Friday and a late Sunday.
 function bookingHoursFor(date) {
@@ -1198,17 +1252,193 @@ function bookingHoursFor(date) {
   return ['12:00', '14:00', '16:00', '18:00', '20:00', '22:00'];
 }
 
-// Today only keeps slots that are still ahead; other days show every slot.
-function bookingSlotsFor(date) {
-  const now = new Date();
-  const hours = bookingHoursFor(date);
-  if (date.toDateString() !== now.toDateString()) return hours;
-  return hours.filter((slot) => {
-    const [hour, minute] = slot.split(':').map(Number);
-    const start = new Date(date);
-    start.setHours(hour, minute, 0, 0);
-    return start.getTime() > now.getTime();
+// Availability comes from the public "DAILY SCHEDULE" tabs, one per week:
+// an x in a date/time cell hides that slot. Uncovered dates keep all slots.
+const BOOKING_SHEET_ID = '1jD32k3isBERR-9ZIMFhBuPJ7UiHkgnLj7tBTrqVXW9c';
+const BOOKING_SHEET_VIEW_URL = `https://docs.google.com/spreadsheets/d/${BOOKING_SHEET_ID}/htmlview`;
+const BOOKING_SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${BOOKING_SHEET_ID}/export?format=csv`;
+let bookingAvailability = null;
+let bookingAvailabilityState = 'idle';
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let quoted = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (quoted) {
+      if (char === '"' && text[index + 1] === '"') { cell += '"'; index += 1; }
+      else if (char === '"') quoted = false;
+      else cell += char;
+    } else if (char === '"') quoted = true;
+    else if (char === ',') { row.push(cell); cell = ''; }
+    else if (char === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (char !== '\r') cell += char;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+function parseSheetDate(value, reference) {
+  const match = String(value).trim().match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);
+  if (!match) return '';
+  let year = match[3] ? Number(match[3]) : reference.getFullYear();
+  if (year < 100) year += 2000;
+  const date = new Date(year, Number(match[1]) - 1, Number(match[2]));
+  // A sheet still showing December dates in January belongs to the next year.
+  if (!match[3] && date.getTime() < reference.getTime() - 1000 * 60 * 60 * 24 * 180) {
+    date.setFullYear(date.getFullYear() + 1);
+  }
+  return toDateInputValue(date);
+}
+
+function parseSheetTime(value) {
+  const match = String(value).trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  if (!match) return '';
+  let hour = Number(match[1]);
+  const minute = match[2];
+  const meridiem = (match[3] || '').toUpperCase();
+  if (meridiem === 'AM' && hour === 12) hour = 0;
+  if (meridiem === 'PM' && hour < 12) hour += 12;
+  return `${String(hour).padStart(2, '0')}:${minute}`;
+}
+
+function parseBookingTab(csv) {
+  const rows = parseCsv(csv);
+  const reference = bookingMoscowToday();
+  let dateRowIndex = -1;
+  let dateColumns = [];
+  for (let rowIndex = 0; rowIndex < rows.length; rowIndex += 1) {
+    const columns = rows[rowIndex]
+      .map((value, column) => ({ key: parseSheetDate(value, reference), column }))
+      .filter((entry) => entry.key);
+    if (columns.length >= 3) {
+      dateRowIndex = rowIndex;
+      dateColumns = columns;
+      break;
+    }
+  }
+  if (!dateColumns.length) return null;
+
+  const availability = new Map();
+  dateColumns.forEach(({ key }) => availability.set(key, new Set()));
+  for (let rowIndex = dateRowIndex + 1; rowIndex < rows.length; rowIndex += 1) {
+    const row = rows[rowIndex];
+    const time = parseSheetTime(row[1]);
+    if (!time) continue;
+    dateColumns.forEach(({ key, column }) => {
+      if (/^[xх✕×]$/i.test(String(row[column] || '').trim())) {
+        availability.get(key).add(time);
+      }
+    });
+  }
+  return availability;
+}
+
+function mergeBookingAvailability(target, source) {
+  if (!source) return;
+  source.forEach((times, date) => {
+    const entry = target.get(date) || new Set();
+    times.forEach((time) => entry.add(time));
+    target.set(date, entry);
   });
+}
+
+// The spreadsheet holds one tab per week. Discover them from the public
+// HTML view so new weeks are picked up without touching the site.
+function parseBookingSheetTabs(html) {
+  const tabs = [];
+  const pattern = /items\.push\(\{name:\s*"((?:[^"\\]|\\.)*)"[\s\S]*?gid:\s*"(\d+)"/g;
+  let match;
+  while ((match = pattern.exec(html))) {
+    const name = match[1]
+      .replace(/\\x3d/g, '=')
+      .replace(/\\"/g, '"')
+      .replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ')
+      .trim();
+    tabs.push({ name, gid: match[2] });
+  }
+  return tabs;
+}
+
+function bookingTabsToLoad(tabs, reference) {
+  const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long' });
+  const monthKeys = [-1, 0, 1].map((offset) => monthFormat.format(
+    new Date(reference.getFullYear(), reference.getMonth() + offset, 1)
+  ).toLowerCase());
+  const relevant = tabs.filter((tab) => monthKeys.some((key) => tab.name.toLowerCase().includes(key)));
+  // Unknown naming: keep the most recent tabs, which cover the coming weeks.
+  return (relevant.length ? relevant : tabs.slice(-20)).slice(0, 24);
+}
+
+function bookingSheetCsvUrl(gid) {
+  const suffix = gid ? `&gid=${encodeURIComponent(gid)}` : '';
+  return `${BOOKING_SHEET_CSV_URL}${suffix}&_=${Date.now()}`;
+}
+
+async function fetchBookingAvailability() {
+  const reference = bookingMoscowToday();
+  const view = await fetch(`${BOOKING_SHEET_VIEW_URL}?_=${Date.now()}`, { cache: 'no-store' });
+  if (!view.ok) throw new Error(`HTTP ${view.status}`);
+  const tabs = bookingTabsToLoad(parseBookingSheetTabs(await view.text()), reference);
+  if (!tabs.length) throw new Error('No tabs');
+  const csvs = await Promise.all(tabs.map(async (tab) => {
+    try {
+      const response = await fetch(bookingSheetCsvUrl(tab.gid), { cache: 'no-store' });
+      return response.ok ? await response.text() : '';
+    } catch (error) {
+      return '';
+    }
+  }));
+  const availability = new Map();
+  csvs.forEach((csv) => mergeBookingAvailability(availability, parseBookingTab(csv)));
+  return availability.size ? availability : null;
+}
+
+async function loadBookingAvailability() {
+  if (bookingAvailabilityState === 'loading' || bookingAvailabilityState === 'ready') return;
+  bookingAvailabilityState = 'loading';
+  try {
+    bookingAvailability = await fetchBookingAvailability();
+  } catch (error) {
+    bookingAvailability = null;
+  }
+  if (!bookingAvailability) {
+    // Fall back to the first tab so at least the current week still works.
+    try {
+      const response = await fetch(bookingSheetCsvUrl(), { cache: 'no-store' });
+      bookingAvailability = response.ok ? parseBookingTab(await response.text()) : null;
+    } catch (error) {
+      bookingAvailability = null;
+    }
+  }
+  bookingAvailabilityState = bookingAvailability ? 'ready' : 'error';
+  buildBookingDays();
+}
+
+function bookingAvailabilityFor(date) {
+  if (bookingAvailabilityState !== 'ready' || !bookingAvailability) return null;
+  return bookingAvailability.get(toDateInputValue(date)) || null;
+}
+
+// Today only keeps slots that are still ahead in Moscow; other days show every
+// slot, minus anything the sheet marks with an x.
+function bookingSlotsFor(date) {
+  let slots = bookingHoursFor(date);
+  const today = bookingMoscowToday();
+  if (toDateInputValue(date) === toDateInputValue(today)) {
+    const now = bookingMoscowParts();
+    const nowMinutes = now.hour * 60 + now.minute;
+    slots = slots.filter((slot) => {
+      const [hour, minute] = slot.split(':').map(Number);
+      return hour * 60 + minute > nowMinutes;
+    });
+  }
+  const unavailable = bookingAvailabilityFor(date);
+  if (unavailable) slots = slots.filter((slot) => !unavailable.has(slot));
+  return slots;
 }
 
 function bookingLocale() {
@@ -1218,12 +1448,12 @@ function bookingLocale() {
   return 'ru-RU';
 }
 
-// The next week of open days, skipping Saturday and today's past slots.
+// The next two weeks of open days, skipping Saturday, past slots and days
+// the sheet marks as fully unavailable.
 function bookingOpenDays(count) {
   const days = [];
-  const cursor = new Date();
-  cursor.setHours(0, 0, 0, 0);
-  for (let step = 0; step < 21 && days.length < count; step += 1) {
+  const cursor = bookingMoscowToday();
+  for (let step = 0; step < 40 && days.length < count; step += 1) {
     if (bookingSlotsFor(cursor).length) days.push(new Date(cursor));
     cursor.setDate(cursor.getDate() + 1);
   }
@@ -1261,11 +1491,16 @@ function buildBookingDays() {
   const locale = bookingLocale();
   const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' });
   const dateFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
-  const days = bookingOpenDays(7);
+  const days = bookingOpenDays(15);
   const previousDate = bookingDateInput?.value || '';
   const stillOpen = days.some((day) => toDateInputValue(day) === previousDate);
   if (bookingDateInput) bookingDateInput.value = stillOpen ? previousDate : '';
   if (bookingTimeInput && !stillOpen) bookingTimeInput.value = '';
+  // Availability can arrive after a time was picked; drop it if it is now closed.
+  if (bookingTimeInput?.value && bookingDateInput?.value
+    && !bookingSlotsFor(parseInputDate(bookingDateInput.value)).includes(bookingTimeInput.value)) {
+    bookingTimeInput.value = '';
+  }
 
   bookingDays.replaceChildren(...days.map((day) => {
     const value = toDateInputValue(day);
@@ -1285,6 +1520,7 @@ function buildBookingDays() {
   }));
 
   renderBookingTimes(bookingDateInput?.value || '', bookingTimeInput?.value || '');
+  updateBookingCalendar();
 }
 
 const bookingMessages = {
@@ -1317,6 +1553,186 @@ const bookingMessages = {
   }
 };
 
+const bookingCalendarMessages = {
+  ru: {
+    summary: 'Массаж у Тамера',
+    description: 'Предварительная заявка с сайта. Время подтвердим в переписке.',
+    service: 'Услуга',
+    duration: 'Продолжительность',
+    address: 'Адрес',
+    reminder: 'Напоминание о сеансе',
+    downloaded: 'Файл календаря скачан. Время подтвердим в переписке.'
+  },
+  en: {
+    summary: 'Massage with Tamer',
+    description: 'Tentative request from the website. We will confirm the time in chat.',
+    service: 'Service',
+    duration: 'Duration',
+    address: 'Address',
+    reminder: 'Session reminder',
+    downloaded: 'Calendar file downloaded. We will confirm the time in chat.'
+  },
+  ar: {
+    summary: 'تدليك مع تامر',
+    description: 'طلب مبدئي من الموقع. سنؤكد الوقت في المحادثة.',
+    service: 'الخدمة',
+    duration: 'المدة',
+    address: 'العنوان',
+    reminder: 'تذكير بالجلسة',
+    downloaded: 'تم تنزيل ملف التقويم. سنؤكد الوقت في المحادثة.'
+  }
+};
+
+function bookingCalendarMessage() {
+  const language = document.documentElement.lang || 'ru';
+  return bookingCalendarMessages[language] || bookingCalendarMessages.ru;
+}
+
+function bookingAddress() {
+  return `${translate('Комендантский проспект')}, ${translate('Санкт-Петербург')}`;
+}
+
+function bookingSelectedService() {
+  const services = giftServices();
+  const index = Number(bookingServiceSelect?.value || 0);
+  const service = services[index] || services[0] || { name: '', duration: '' };
+  const minutesMatch = String(service.duration).match(/\d+/);
+  return {
+    name: service.name,
+    duration: service.duration,
+    minutes: minutesMatch ? Number(minutesMatch[0]) : 60
+  };
+}
+
+// Moscow is UTC+3 all year, so a precise UTC event works in every calendar app.
+function bookingUtcDate(date, time) {
+  const [hour, minute] = String(time).split(':').map(Number);
+  return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), hour - 3, minute || 0));
+}
+
+function bookingCalendarData() {
+  const dateValue = bookingDateInput?.value || '';
+  const time = bookingTimeInput?.value || '';
+  if (!dateValue || !time) return null;
+  const date = parseInputDate(dateValue);
+  const service = bookingSelectedService();
+  const start = bookingUtcDate(date, time);
+  const end = new Date(start.getTime() + service.minutes * 60000);
+  return { dateValue, time, date, service, start, end };
+}
+
+function icsDateTime(date) {
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}T${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}00Z`;
+}
+
+function icsEscape(value) {
+  return String(value)
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/,/g, '\\,')
+    .replace(/;/g, '\\;');
+}
+
+// RFC 5545 folds long lines at 75 octets; continuation lines start with a space.
+function foldIcsLine(line) {
+  const encoder = new TextEncoder();
+  let result = '';
+  let current = '';
+  let limit = 75;
+  for (const char of line) {
+    if (encoder.encode(current + char).length > limit) {
+      result += `${current}\r\n `;
+      current = char;
+      limit = 74;
+    } else {
+      current += char;
+    }
+  }
+  return result + current;
+}
+
+function bookingCalendarCopy(data) {
+  const copy = bookingCalendarMessage();
+  const address = bookingAddress();
+  const summary = data.service.name ? `${copy.summary} — ${data.service.name}` : copy.summary;
+  const description = [
+    copy.description,
+    data.service.name ? `${copy.service}: ${data.service.name}` : '',
+    data.service.duration ? `${copy.duration}: ${data.service.duration}` : '',
+    `${copy.address}: ${address}`
+  ].filter(Boolean).join('\n');
+  return { copy, summary, description, address };
+}
+
+function bookingIcsFile(data) {
+  const { copy, summary, description, address } = bookingCalendarCopy(data);
+  const uid = `tamer-${data.dateValue.replace(/-/g, '')}-${data.time.replace(':', '')}-${data.service.minutes}@tam.com.ru`;
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Tamer Massage//Booking//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTAMP:${icsDateTime(new Date())}`,
+    `DTSTART:${icsDateTime(data.start)}`,
+    `DTEND:${icsDateTime(data.end)}`,
+    `SUMMARY:${icsEscape(summary)}`,
+    `DESCRIPTION:${icsEscape(description)}`,
+    `LOCATION:${icsEscape(address)}`,
+    'STATUS:TENTATIVE',
+    'TRANSP:OPAQUE',
+    'BEGIN:VALARM',
+    'TRIGGER:-PT2H',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${icsEscape(copy.reminder)}`,
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ];
+  const ics = `\uFEFF${lines.map(foldIcsLine).join('\r\n')}\r\n`;
+  return {
+    blob: new Blob([ics], { type: 'text/calendar;charset=utf-8' }),
+    filename: `tamer-massage-${data.dateValue}-${data.time.replace(':', '')}.ics`
+  };
+}
+
+function bookingGoogleCalendarUrl(data) {
+  const { summary, description, address } = bookingCalendarCopy(data);
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: summary,
+    dates: `${icsDateTime(data.start)}/${icsDateTime(data.end)}`,
+    details: description,
+    location: address
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+function updateBookingCalendar() {
+  if (!bookingCalendar) return;
+  const data = bookingCalendarData();
+  if (!data) {
+    bookingCalendar.hidden = true;
+    return;
+  }
+  if (bookingCalendarSummary) {
+    const dateText = new Intl.DateTimeFormat(bookingLocale(), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long'
+    }).format(data.date);
+    const duration = data.service.duration ? ` (${data.service.duration})` : '';
+    bookingCalendarSummary.textContent = [dateText, data.time, `${data.service.name}${duration}`]
+      .filter(Boolean)
+      .join(' · ');
+  }
+  if (bookingCalendarGoogle) bookingCalendarGoogle.href = bookingGoogleCalendarUrl(data);
+  bookingCalendar.hidden = false;
+}
+
 function buildBookingServices() {
   if (!bookingServiceSelect) return;
   const previous = bookingServiceSelect.selectedIndex;
@@ -1324,7 +1740,7 @@ function buildBookingServices() {
   bookingServiceSelect.replaceChildren(...services.map((service, index) => {
     const option = document.createElement('option');
     option.value = String(index);
-    option.textContent = service.priceText ? `${service.name} — ${service.priceText}` : service.name;
+    option.textContent = serviceOptionText(service);
     return option;
   }));
   bookingServiceSelect.selectedIndex = Math.max(0, Math.min(previous, services.length - 1));
@@ -1339,6 +1755,7 @@ bookingDays?.addEventListener('click', (event) => {
     dayButton.setAttribute('aria-pressed', String(dayButton === button));
   });
   renderBookingTimes(button.dataset.slotDate, '');
+  updateBookingCalendar();
 });
 
 bookingTimes?.addEventListener('click', (event) => {
@@ -1348,7 +1765,10 @@ bookingTimes?.addEventListener('click', (event) => {
   bookingTimes.querySelectorAll('[data-slot-time]').forEach((timeButton) => {
     timeButton.setAttribute('aria-pressed', String(timeButton === button));
   });
+  updateBookingCalendar();
 });
+
+bookingServiceSelect?.addEventListener('change', updateBookingCalendar);
 
 const bookingStatus = document.querySelector('[data-booking-status]');
 const bookingCopy = document.querySelector('[data-booking-copy]');
@@ -1423,6 +1843,23 @@ if (bookingForm) {
 
   buildBookingServices();
   buildBookingDays();
+  loadBookingAvailability();
+
+  bookingCalendarDownload?.addEventListener('click', () => {
+    const data = bookingCalendarData();
+    if (!data) return;
+    const file = bookingIcsFile(data);
+    const url = URL.createObjectURL(file.blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = file.filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setBookingStatus(bookingCalendarMessage().downloaded);
+  });
+
   window.refreshBookingForm = () => {
     buildBookingServices();
     buildBookingDays();
@@ -1600,6 +2037,7 @@ if (quizSection) {
       const match = [...bookingServiceSelect.options]
         .find((option) => option.textContent.split(' — ')[0].trim() === target);
       if (match) bookingServiceSelect.value = match.value;
+      updateBookingCalendar();
     }
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     bookingForm.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
@@ -1647,6 +2085,89 @@ if (quickActions && heroSection) {
   window.addEventListener('scroll', queueQuickUpdate, { passive: true });
   window.addEventListener('resize', queueQuickUpdate);
   updateQuickActions();
+}
+
+// Interactive contraindications checklist: a short self-check before booking.
+// It never diagnoses anything; it only points to a doctor when needed.
+const safetyChecklist = document.querySelector('[data-safety-checklist]');
+if (safetyChecklist) {
+  const safetyInputs = [...safetyChecklist.querySelectorAll('input[type="checkbox"]')];
+  const safetyReset = safetyChecklist.querySelector('[data-safety-reset]');
+  const safetyCount = safetyChecklist.querySelector('[data-safety-count]');
+  const safetyResult = document.querySelector('[data-safety-result]');
+  const safetyKicker = safetyResult?.querySelector('[data-safety-kicker]');
+  const safetyTitle = safetyResult?.querySelector('[data-safety-title]');
+  const safetyText = safetyResult?.querySelector('[data-safety-text]');
+
+  const safetyPlural = (count, one, few, many) => {
+    const mod10 = count % 10;
+    const mod100 = count % 100;
+    if (mod10 === 1 && mod100 !== 11) return one;
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+    return many;
+  };
+
+  const safetyMessages = {
+    ru: {
+      count: (checked, total) => `Отмечено: ${checked} из ${total}`,
+      kickerEmpty: 'Проверка пройдена',
+      titleEmpty: 'Явных противопоказаний нет',
+      textEmpty: 'Если ни один пункт не относится к вам, можно выбирать время. Если сомневаетесь — напишите Тамеру, он подскажет.',
+      kickerCaution: 'Нужно согласование',
+      titleCaution: 'Сначала — к врачу',
+      textCaution: (checked, total) => `Вы отметили ${checked} ${safetyPlural(checked, 'пункт', 'пункта', 'пунктов')} из ${total}. При этих состояниях сеанс не проводится или требует согласования с врачом. Напишите Тамеру: он подскажет, когда можно вернуться к массажу.`
+    },
+    en: {
+      count: (checked, total) => `Selected: ${checked} of ${total}`,
+      kickerEmpty: 'Check complete',
+      titleEmpty: 'No obvious contraindications',
+      textEmpty: 'If none of these apply to you, you can pick a time. If you are unsure, message Tamer and he will advise.',
+      kickerCaution: 'Needs approval',
+      titleCaution: 'See your doctor first',
+      textCaution: (checked, total) => `You selected ${checked} ${checked === 1 ? 'item' : 'items'} of ${total}. In these cases a session is not held or needs your doctor’s approval. Message Tamer and he will tell you when you can return to massage.`
+    },
+    ar: {
+      count: (checked, total) => `المحدد: ${checked} من ${total}`,
+      kickerEmpty: 'تمت المراجعة',
+      titleEmpty: 'لا توجد موانع واضحة',
+      textEmpty: 'إذا لم ينطبق عليك أي بند، يمكنك اختيار الوقت. وإذا كنت متردداً، راسل تامر وسينصحك.',
+      kickerCaution: 'يلزم استشارة',
+      titleCaution: 'راجع الطبيب أولاً',
+      textCaution: (checked, total) => `حددت ${checked} من ${total}. في هذه الحالات لا تُجرى الجلسة أو تحتاج إلى موافقة الطبيب. راسل تامر وسيخبرك متى يمكنك العودة إلى التدليك.`
+    }
+  };
+
+  const safetyLanguage = () => {
+    const language = document.documentElement.lang;
+    return ['ru', 'en', 'ar'].includes(language) ? language : 'ru';
+  };
+
+  const refreshSafety = () => {
+    const checked = safetyInputs.filter((input) => input.checked).length;
+    const total = safetyInputs.length;
+    const copy = safetyMessages[safetyLanguage()];
+    safetyInputs.forEach((input) => {
+      input.closest('.safety-item')?.classList.toggle('is-checked', input.checked);
+    });
+    if (safetyCount) safetyCount.textContent = copy.count(checked, total);
+    if (safetyReset) safetyReset.hidden = checked === 0;
+    if (!safetyResult) return;
+    const caution = checked > 0;
+    safetyResult.dataset.state = caution ? 'caution' : 'empty';
+    if (safetyKicker) safetyKicker.textContent = caution ? copy.kickerCaution : copy.kickerEmpty;
+    if (safetyTitle) safetyTitle.textContent = caution ? copy.titleCaution : copy.titleEmpty;
+    if (safetyText) safetyText.textContent = caution ? copy.textCaution(checked, total) : copy.textEmpty;
+  };
+
+  safetyInputs.forEach((input) => input.addEventListener('change', refreshSafety));
+  safetyReset?.addEventListener('click', () => {
+    safetyInputs.forEach((input) => { input.checked = false; });
+    refreshSafety();
+    safetyInputs[0]?.focus();
+  });
+
+  window.refreshSafety = refreshSafety;
+  refreshSafety();
 }
 
 document.querySelector('#year').textContent = new Date().getFullYear();

@@ -33,6 +33,9 @@ const translationRows = [
   ['Массаж', 'Massage', 'التدليك'],
   ['Аппаратные процедуры', 'Device treatments', 'جلسات بالأجهزة'],
   ['Комплексы', 'Combined sessions', 'جلسات متكاملة'],
+  ['Специализированный лечебный массаж', 'Specialised therapeutic massage', 'تدليك علاجي متخصص'],
+  ['Только руки, без аппаратов: глубокая и точная работа с зонами напряжения под ваш запрос.', 'Hands only, no devices: deep, precise work on areas of tension, tailored to your needs.', 'باليدين فقط ودون أجهزة: عمل عميق ودقيق على مناطق التوتر بما يناسب احتياجك.'],
+  ['40 минут', '40 minutes', '40 دقيقة'],
   ['Лечебный массаж', 'Therapeutic massage', 'تدليك علاجي'],
   ['Полный сеанс с проработкой зон напряжения и вниманием к вашему самочувствию.', 'A full session focused on areas of tension and your wellbeing.', 'جلسة كاملة تركز على مناطق التوتر مع الاهتمام براحتك.'],
   ['Лечебный плюс', 'Therapeutic Plus', 'تدليك علاجي بلس'],
@@ -187,6 +190,10 @@ const translationRows = [
   ['Время', 'Time', 'الوقت'],
   ['Сначала выберите день', 'Choose a day first', 'اختر اليوم أولاً'],
   ['На этот день окон нет', 'No slots left on this day', 'لا توجد مواعيد متاحة في هذا اليوم'],
+  ['Время указано по Москве', 'Times are shown in Moscow time', 'الأوقات بتوقيت موسكو'],
+  ['Добавить в календарь', 'Add to calendar', 'أضف إلى التقويم'],
+  ['Google Calendar', 'Google Calendar', 'تقويم Google'],
+  ['Время предварительное — подтвердим в переписке.', 'The time is tentative — we will confirm in chat.', 'الوقت مبدئي — سنؤكده في المحادثة.'],
   ['Комментарий', 'Comment', 'ملاحظة'],
   ['Что беспокоит или пожелания', 'What bothers you, or any requests', 'ما الذي يزعجك أو أي طلبات'],
   ['Отправить в WhatsApp', 'Send via WhatsApp', 'أرسل عبر واتساب'],
@@ -281,6 +288,19 @@ const translationRows = [
   ['Выберите подходящий сеанс, напишите Тамеру в Telegram или позвоните — он подскажет свободное время. Перед визитом покажите сертификат с телефона или в распечатанном виде. Сертификат действует 3 месяца с даты оформления.', 'Choose the session you would like, message Tamer on Telegram or call — he will suggest a free time. Before your visit, show the certificate on your phone or printed. The certificate is valid for 3 months from the date it was issued.', 'اختر الجلسة التي تريدها، وراسل تامر عبر تيليجرام أو اتصل به — وسيقترح لك وقتاً متاحاً. قبل الزيارة، أظهر الشهادة من هاتفك أو مطبوعة. الشهادة صالحة لمدة 3 أشهر من تاريخ إصدارها.'],
   ['Что если нужно перенести или отменить запись?', 'What if I need to reschedule or cancel?', 'ماذا لو احتجت إلى تأجيل الموعد أو إلغائه؟'],
   ['Просто напишите или позвоните минимум за 24 часа до сеанса — перенесём на удобное время без вопросов. Если отменить нужно в день визита, предупредите как можно раньше: это поможет сохранить окно для другого клиента.', 'Just message or call at least 24 hours before your session and we will move it to a convenient time, no questions asked. If you need to cancel on the day of your visit, let us know as early as possible so the slot can be offered to someone else.', 'فقط راسلنا أو اتصل بنا قبل 24 ساعة على الأقل من الجلسة، وسننقلها إلى وقت يناسبك دون أي أسئلة. إذا احتجت إلى الإلغاء في يوم الزيارة، فأخبرنا في أقرب وقت ممكن حتى نتيح الموعد لشخص آخر.'],
+  ['Безопасность', 'Safety', 'السلامة'],
+  ['Перед записью', 'Before booking', 'قبل الحجز'],
+  ['Массаж помогает,', 'Massage helps', 'التدليك يساعد'],
+  ['когда он уместен.', 'when it is right for you.', 'عندما يكون مناسباً لك.'],
+  ['Отметьте пункты, которые относятся к вам. Это не диагностика — короткая проверка, чтобы сеанс был безопасным и полезным.', 'Tick the points that apply to you. This is not a diagnosis — just a short check to keep your session safe and helpful.', 'حدد البنود التي تنطبق عليك. هذا ليس تشخيصاً، بل مراجعة قصيرة لتبقى الجلسة آمنة ومفيدة.'],
+  ['Есть ли что-то из этого?', 'Does any of this apply to you?', 'هل ينطبق عليك أي من هذه؟'],
+  ['Недавняя операция или перелом', 'Recent surgery or a fracture', 'عملية جراحية حديثة أو كسر'],
+  ['Сбросить выбор', 'Clear selection', 'مسح الاختيار'],
+  ['Отмечено: 0 из 7', 'Selected: 0 of 7', 'المحدد: 0 من 7'],
+  ['Проверка пройдена', 'Check complete', 'تمت المراجعة'],
+  ['Явных противопоказаний нет', 'No obvious contraindications', 'لا توجد موانع واضحة'],
+  ['Если ни один пункт не относится к вам, можно выбирать время. Если сомневаетесь — напишите Тамеру, он подскажет.', 'If none of these apply to you, you can pick a time. If you are unsure, message Tamer and he will advise.', 'إذا لم ينطبق عليك أي بند، يمكنك اختيار الوقت. وإذا كنت متردداً، راسل تامر وسينصحك.'],
+  ['Спросить в Telegram', 'Ask on Telegram', 'اسأل عبر تيليجرام'],
 ];
 
 const translations = new Map(translationRows.map((row) => [row[0], row]));
@@ -349,6 +369,7 @@ function setLanguage(language) {
   window.refreshGiftForm?.();
   window.refreshGiftStatus?.();
   window.refreshBookingForm?.();
+  window.refreshSafety?.();
   window.fixPriceSpacing?.();
   try { localStorage.setItem('tamer-language', currentLanguage); } catch { /* Storage may be disabled. */ }
   try {
