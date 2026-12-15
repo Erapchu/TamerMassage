@@ -838,8 +838,11 @@
             <button class="button button-outline" type="submit" data-booking-send="max">Отправить в MAX <span aria-hidden="true">↗</span></button>
           </div>
           <p class="booking-form-status" data-booking-status role="status" aria-live="polite" hidden></p>
-          <textarea class="booking-form-copy" data-booking-copy readonly rows="3" aria-label="Текст заявки" hidden></textarea>
-          <p class="booking-form-hint">Откроется мессенджер с готовым сообщением — останется только отправить. Время подтвердим в переписке.</p>
+          <div class="booking-form-prepared" data-booking-prepared hidden>
+            <textarea class="booking-form-copy" data-booking-copy readonly rows="4" aria-label="Текст заявки"></textarea>
+            <button class="button button-outline booking-form-copy-button" type="button" data-booking-copy-button>Скопировать текст заявки</button>
+          </div>
+          <p class="booking-form-hint">Откроется мессенджер с готовым сообщением — останется только отправить. Если текст не подставился, он скопирован: вставьте его в чат. Время подтвердим в переписке.</p>
         </form>
         <div class="contact-actions">
           <a class="button button-light" href="#contact-details" id="contact-button" aria-expanded="false" aria-controls="contact-details">Как записаться <span aria-hidden="true">↗</span></a>
