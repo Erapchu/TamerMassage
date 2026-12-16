@@ -354,7 +354,7 @@ function setLanguage(language) {
   document.title = translate(originalTitle);
   const canonical = document.getElementById('canonical');
   if (canonical) {
-    const canonicalUrl = new URL('https://tamelmawardy.github.io/TamerMassage/');
+    const canonicalUrl = new URL('https://tam.com.ru/');
     if (currentLanguage !== 'ru') canonicalUrl.searchParams.set('lang', currentLanguage);
     canonical.href = canonicalUrl.href;
   }

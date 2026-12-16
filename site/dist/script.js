@@ -1136,7 +1136,7 @@ if (giftCertificateForm) {
     }
     if (navigator.share) {
       try {
-        await navigator.share({ title, text, url: 'https://tamelmawardy.github.io/TamerMassage/#gift' });
+        await navigator.share({ title, text, url: 'https://tam.com.ru/#gift' });
         return;
       } catch (error) {
         if (error?.name === 'AbortError') return;
