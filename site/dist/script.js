@@ -1136,7 +1136,7 @@ if (giftCertificateForm) {
     }
     if (navigator.share) {
       try {
-        await navigator.share({ title, text, url: 'https://tamelmawardy.github.io/TamerMassage/#gift' });
+        await navigator.share({ title, text, url: 'https://tam.com.ru/#gift' });
         return;
       } catch (error) {
         if (error?.name === 'AbortError') return;
@@ -1211,6 +1211,10 @@ const bookingCalendar = document.querySelector('[data-booking-calendar]');
 const bookingCalendarSummary = document.querySelector('[data-booking-calendar-summary]');
 const bookingCalendarDownload = document.querySelector('[data-booking-calendar-download]');
 const bookingCalendarGoogle = document.querySelector('[data-booking-calendar-google]');
+const bookingNameInput = bookingForm?.querySelector('[name="name"]') || null;
+const bookingCommentInput = bookingForm?.querySelector('[name="comment"]') || null;
+const bookingPrepared = document.querySelector('[data-booking-prepared]');
+const bookingCopyButton = document.querySelector('[data-booking-copy-button]');
 
 // Slots always follow the studio's clock, not the visitor's device.
 const BOOKING_TIME_ZONE = 'Europe/Moscow';
@@ -1746,6 +1750,33 @@ function buildBookingServices() {
   bookingServiceSelect.selectedIndex = Math.max(0, Math.min(previous, services.length - 1));
 }
 
+// Keep the filled request while the visitor switches to a messenger and back.
+// Mobile browsers sometimes reload the page when the messaging app opens.
+const BOOKING_STATE_KEY = 'tamer-booking-request';
+
+function saveBookingState() {
+  if (!bookingForm) return;
+  try {
+    sessionStorage.setItem(BOOKING_STATE_KEY, JSON.stringify({
+      name: bookingNameInput?.value || '',
+      serviceIndex: bookingServiceSelect?.selectedIndex ?? 0,
+      date: bookingDateInput?.value || '',
+      time: bookingTimeInput?.value || '',
+      comment: bookingCommentInput?.value || ''
+    }));
+  } catch { /* Storage may be disabled. */ }
+}
+
+function loadBookingState() {
+  try {
+    const raw = sessionStorage.getItem(BOOKING_STATE_KEY);
+    const state = raw ? JSON.parse(raw) : null;
+    return state && typeof state === 'object' ? state : null;
+  } catch {
+    return null;
+  }
+}
+
 bookingDays?.addEventListener('click', (event) => {
   const button = event.target.closest('[data-slot-date]');
   if (!button) return;
@@ -1756,6 +1787,7 @@ bookingDays?.addEventListener('click', (event) => {
   });
   renderBookingTimes(button.dataset.slotDate, '');
   updateBookingCalendar();
+  saveBookingState();
 });
 
 bookingTimes?.addEventListener('click', (event) => {
@@ -1766,9 +1798,11 @@ bookingTimes?.addEventListener('click', (event) => {
     timeButton.setAttribute('aria-pressed', String(timeButton === button));
   });
   updateBookingCalendar();
+  saveBookingState();
 });
 
 bookingServiceSelect?.addEventListener('change', updateBookingCalendar);
+bookingForm?.addEventListener('input', saveBookingState);
 
 const bookingStatus = document.querySelector('[data-booking-status]');
 const bookingCopy = document.querySelector('[data-booking-copy]');
@@ -1782,22 +1816,69 @@ const setBookingStatus = (key) => {
 };
 
 const hideBookingCopy = () => {
-  if (!bookingCopy) return;
-  bookingCopy.hidden = true;
-  bookingCopy.value = '';
+  if (bookingPrepared) bookingPrepared.hidden = true;
+  if (bookingCopy) {
+    bookingCopy.hidden = true;
+    bookingCopy.value = '';
+  }
 };
 
+// Always keep the composed request visible on the page: some messengers open
+// an empty chat (MAX never prefills, VK may ignore ?msg=, mobile apps sometimes
+// drop ?text=), so the visitor must be able to copy and paste it by hand.
 const showBookingCopy = (text) => {
   if (!bookingCopy) return;
   bookingCopy.value = text;
   bookingCopy.hidden = false;
-  bookingCopy.focus();
-  bookingCopy.select();
+  if (bookingPrepared) bookingPrepared.hidden = false;
 };
+
+function fallbackCopyText(text) {
+  const helper = document.createElement('textarea');
+  helper.value = text;
+  helper.setAttribute('readonly', '');
+  helper.style.position = 'fixed';
+  helper.style.top = '0';
+  helper.style.opacity = '0';
+  document.body.append(helper);
+  try {
+    helper.focus();
+    helper.select();
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    helper.remove();
+  }
+}
+
+function copyTextToClipboard(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      return Promise.resolve(navigator.clipboard.writeText(text))
+        .then(() => true)
+        .catch(() => fallbackCopyText(text));
+    } catch { /* Fall through to the legacy copy command. */ }
+  }
+  return Promise.resolve(fallbackCopyText(text));
+}
+
+function openBookingLink(url) {
+  // A real anchor click survives mobile WebViews where window.open is blocked.
+  const link = document.createElement('a');
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.style.display = 'none';
+  document.body.append(link);
+  link.click();
+  link.remove();
+}
 
 if (bookingForm) {
   bookingForm.addEventListener('submit', (event) => {
     event.preventDefault();
+    saveBookingState();
     const data = new FormData(bookingForm);
     const name = String(data.get('name') || '').trim().slice(0, 60);
     if (!name) {
@@ -1820,29 +1901,51 @@ if (bookingForm) {
       vk: `https://vk.ru/write562836020?msg=${encoded}`,
       max: 'https://max.ru/u/f9LHodD0cOLDI2wrZfigZPBUtih61NG9aYY1iOvPqY6wb19BAAxeo-qLFcI'
     };
-    setBookingStatus('');
-    hideBookingCopy();
-    if (channel === 'vk' || channel === 'max') {
-      // VK may prefill from ?msg=; MAX opens the chat without text. Copying
-      // guarantees the booking can be pasted if the prefill is ignored.
-      const copied = navigator.clipboard?.writeText?.(text);
-      if (copied) {
-        copied.then(() => {
-          setBookingStatus('Сообщение скопировано. Если оно не появилось в чате, вставьте его.');
-        }).catch(() => {
-          setBookingStatus('Скопируйте сообщение и вставьте его в чат.');
-          showBookingCopy(text);
-        });
-      } else {
-        setBookingStatus('Скопируйте сообщение и вставьте его в чат.');
-        showBookingCopy(text);
-      }
-    }
-    window.open(links[channel] || links.telegram, '_blank', 'noopener');
+    showBookingCopy(text);
+    setBookingStatus('Текст заявки готов. Если он не появился в чате, вставьте его или скопируйте ниже.');
+    copyTextToClipboard(text).then((copied) => {
+      setBookingStatus(copied
+        ? 'Сообщение скопировано. Если оно не появилось в чате, вставьте его.'
+        : 'Скопируйте сообщение и вставьте его в чат.');
+    });
+    openBookingLink(links[channel] || links.telegram);
   });
 
+  bookingCopyButton?.addEventListener('click', () => {
+    if (!bookingCopy?.value) return;
+    copyTextToClipboard(bookingCopy.value).then((copied) => {
+      setBookingStatus(copied
+        ? 'Сообщение скопировано. Если оно не появилось в чате, вставьте его.'
+        : 'Скопируйте сообщение и вставьте его в чат.');
+    });
+  });
+
+  bookingCopy?.addEventListener('focus', () => bookingCopy.select());
+
+  const savedBooking = loadBookingState();
   buildBookingServices();
+  if (savedBooking) {
+    if (bookingNameInput && typeof savedBooking.name === 'string') {
+      bookingNameInput.value = savedBooking.name.slice(0, 60);
+    }
+    if (bookingCommentInput && typeof savedBooking.comment === 'string') {
+      bookingCommentInput.value = savedBooking.comment.slice(0, 300);
+    }
+    if (typeof savedBooking.serviceIndex === 'number' && bookingServiceSelect?.options.length) {
+      bookingServiceSelect.selectedIndex = Math.max(0, Math.min(
+        savedBooking.serviceIndex,
+        bookingServiceSelect.options.length - 1
+      ));
+    }
+    if (typeof savedBooking.date === 'string' && bookingDateInput) {
+      bookingDateInput.value = savedBooking.date;
+    }
+    if (typeof savedBooking.time === 'string' && bookingTimeInput) {
+      bookingTimeInput.value = savedBooking.time;
+    }
+  }
   buildBookingDays();
+  saveBookingState();
   loadBookingAvailability();
 
   bookingCalendarDownload?.addEventListener('click', () => {

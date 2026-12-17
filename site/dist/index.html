@@ -4,17 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Массаж у Тамера — сертифицированного мастера с опытом более 14 лет. Индивидуальная работа с телом и аппаратные процедуры.">
-  <link rel="canonical" id="canonical" href="https://tamelmawardy.github.io/TamerMassage/">
-  <link rel="alternate" hreflang="ru" href="https://tamelmawardy.github.io/TamerMassage/?lang=ru">
-  <link rel="alternate" hreflang="en" href="https://tamelmawardy.github.io/TamerMassage/?lang=en">
-  <link rel="alternate" hreflang="ar" href="https://tamelmawardy.github.io/TamerMassage/?lang=ar">
-  <link rel="alternate" hreflang="x-default" href="https://tamelmawardy.github.io/TamerMassage/">
+  <link rel="canonical" id="canonical" href="https://tam.com.ru/">
+  <link rel="alternate" hreflang="ru" href="https://tam.com.ru/?lang=ru">
+  <link rel="alternate" hreflang="en" href="https://tam.com.ru/?lang=en">
+  <link rel="alternate" hreflang="ar" href="https://tam.com.ru/?lang=ar">
+  <link rel="alternate" hreflang="x-default" href="https://tam.com.ru/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Тамер — массаж и работа с телом">
   <meta property="og:title" content="Тамер — массаж и работа с телом">
   <meta property="og:description" content="Массаж у Тамера — сертифицированного мастера с опытом более 14 лет. Индивидуальная работа с телом и аппаратные процедуры.">
-  <meta property="og:url" content="https://tamelmawardy.github.io/TamerMassage/">
-  <meta property="og:image" content="https://tamelmawardy.github.io/TamerMassage/assets/og-cover.jpg">
+  <meta property="og:url" content="https://tam.com.ru/">
+  <meta property="og:image" content="https://tam.com.ru/assets/og-cover-v2.jpg">
+  <meta property="og:image:url" content="https://tam.com.ru/assets/og-cover-v2.jpg">
+  <meta property="og:image:secure_url" content="https://tam.com.ru/assets/og-cover-v2.jpg">
+  <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Тамер — сертифицированный мастер массажа, Санкт-Петербург">
@@ -24,7 +27,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Тамер — массаж и работа с телом">
   <meta name="twitter:description" content="Массаж у Тамера — сертифицированного мастера с опытом более 14 лет. Индивидуальная работа с телом и аппаратные процедуры.">
-  <meta name="twitter:image" content="https://tamelmawardy.github.io/TamerMassage/assets/og-cover.jpg">
+  <meta name="twitter:image" content="https://tam.com.ru/assets/og-cover-v2.jpg">
+  <meta name="twitter:image:alt" content="Тамер — сертифицированный мастер массажа, Санкт-Петербург">
   <meta name="theme-color" content="#123d2d">
   <title>Тамер — массаж и работа с телом</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23123d2d'/%3E%3Cpath d='M16 22h32M32 22v27' stroke='%23e7f0d0' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M18 15c5-5 11-5 14 0-6 2-10 2-14 0Z' fill='%2399c269'/%3E%3C/svg%3E">
@@ -38,12 +42,12 @@
   {
     "@context": "https://schema.org",
     "@type": "HealthAndBeautyBusiness",
-    "@id": "https://tamelmawardy.github.io/TamerMassage/#business",
+    "@id": "https://tam.com.ru/#business",
     "name": "Тамер — массаж и работа с телом",
     "alternateName": "Tamer Massage",
     "description": "Массаж у Тамера — сертифицированного мастера с опытом более 14 лет. Индивидуальная работа с телом и аппаратные процедуры.",
-    "url": "https://tamelmawardy.github.io/TamerMassage/",
-    "image": "https://tamelmawardy.github.io/TamerMassage/assets/og-cover.jpg",
+    "url": "https://tam.com.ru/",
+    "image": "https://tam.com.ru/assets/og-cover-v2.jpg",
     "telephone": "+7-981-855-40-31",
     "priceRange": "1500–5500 ₽",
     "currenciesAccepted": "RUB",
@@ -97,7 +101,7 @@
     "@context": "https://schema.org",
     "@type": "FAQPage",
     "inLanguage": "ru",
-    "url": "https://tamelmawardy.github.io/TamerMassage/#faq",
+    "url": "https://tam.com.ru/#faq",
     "mainEntity": [
       {
         "@type": "Question",
@@ -838,8 +842,11 @@
             <button class="button button-outline" type="submit" data-booking-send="max">Отправить в MAX <span aria-hidden="true">↗</span></button>
           </div>
           <p class="booking-form-status" data-booking-status role="status" aria-live="polite" hidden></p>
-          <textarea class="booking-form-copy" data-booking-copy readonly rows="3" aria-label="Текст заявки" hidden></textarea>
-          <p class="booking-form-hint">Откроется мессенджер с готовым сообщением — останется только отправить. Время подтвердим в переписке.</p>
+          <div class="booking-form-prepared" data-booking-prepared hidden>
+            <textarea class="booking-form-copy" data-booking-copy readonly rows="4" aria-label="Текст заявки"></textarea>
+            <button class="button button-outline booking-form-copy-button" type="button" data-booking-copy-button>Скопировать текст заявки</button>
+          </div>
+          <p class="booking-form-hint">Откроется мессенджер с готовым сообщением — останется только отправить. Если текст не подставился, он скопирован: вставьте его в чат. Время подтвердим в переписке.</p>
         </form>
         <div class="contact-actions">
           <a class="button button-light" href="#contact-details" id="contact-button" aria-expanded="false" aria-controls="contact-details">Как записаться <span aria-hidden="true">↗</span></a>

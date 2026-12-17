@@ -199,10 +199,12 @@ const translationRows = [
   ['Отправить в WhatsApp', 'Send via WhatsApp', 'أرسل عبر واتساب'],
   ['Отправить в VK', 'Send via VK', 'أرسل عبر VK'],
   ['Отправить в MAX', 'Send via MAX', 'أرسل عبر MAX'],
+  ['Текст заявки готов. Если он не появился в чате, вставьте его или скопируйте ниже.', 'The booking text is ready. If it did not appear in the chat, paste it or copy it below.', 'نص الطلب جاهز. إذا لم يظهر في المحادثة، الصقه أو انسخه من الأسفل.'],
   ['Сообщение скопировано. Если оно не появилось в чате, вставьте его.', 'Message copied. If it did not appear in the chat, paste it.', 'تم نسخ الرسالة. إذا لم تظهر في المحادثة، الصقها.'],
   ['Скопируйте сообщение и вставьте его в чат.', 'Copy the message and paste it into the chat.', 'انسخ الرسالة والصقها في المحادثة.'],
   ['Текст заявки', 'Booking text', 'نص الطلب'],
-  ['Откроется мессенджер с готовым сообщением — останется только отправить. Время подтвердим в переписке.', 'A messenger will open with a ready-to-send message — just press send. We will confirm the time in chat.', 'سيفتح تطبيق المراسلة برسالة جاهزة — كل ما عليك فعله هو الإرسال. سنؤكد الوقت في المحادثة.'],
+  ['Скопировать текст заявки', 'Copy booking text', 'انسخ نص الطلب'],
+  ['Откроется мессенджер с готовым сообщением — останется только отправить. Если текст не подставился, он скопирован: вставьте его в чат. Время подтвердим в переписке.', 'A messenger will open with a ready-to-send message — just press send. If the text does not appear there, it is copied: paste it into the chat. We will confirm the time in chat.', 'سيفتح تطبيق المراسلة برسالة جاهزة — كل ما عليك فعله هو الإرسال. إذا لم يظهر النص هناك، فقد تم نسخه: الصقه في المحادثة. سنؤكد الوقت في المحادثة.'],
   ['Пн–Пт и Вс 12:00–22:00 · сб — выходной', 'Mon–Fri & Sun 12:00–22:00 · Sat closed', 'الاثنين–الجمعة والأحد \u206612:00–22:00\u2069 · السبت مغلق'],
   ['Санкт-Петербург', 'St Petersburg', 'سانت بطرسبرغ'],
   ['о движении', 'for movement', 'بالحركة'],
@@ -352,7 +354,7 @@ function setLanguage(language) {
   document.title = translate(originalTitle);
   const canonical = document.getElementById('canonical');
   if (canonical) {
-    const canonicalUrl = new URL('https://tamelmawardy.github.io/TamerMassage/');
+    const canonicalUrl = new URL('https://tam.com.ru/');
     if (currentLanguage !== 'ru') canonicalUrl.searchParams.set('lang', currentLanguage);
     canonical.href = canonicalUrl.href;
   }
